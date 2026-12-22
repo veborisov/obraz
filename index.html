@@ -201,7 +201,7 @@ function clash1(a,b){
     if(is(a,/^Водолазка/)&&is(b,/^Кардиган/))return true;
   }
   if(longSkirt(a)&&(is(b,/^Лонгслив/)||is(b,/^Кардиган/)))return true;
-  if(a.k==='coat'&&b.k==='layer'&&(warmVest(b)||is(b,SUIT)&&is(a,/^(Куртка(?!-пальто)|Парка|Бомбер)/)))return true;
+  if(a.k==='coat'&&b.k==='layer'&&(warmVest(b)||is(b,SUIT)&&is(a,/^(Куртка(?!-пальто)|Парка|Бомбер|Пуховик|Шуба|Дубл[её]нка)/)))return true;
   /* спортивное — не с пиджаком, туфлями, клатчем и нарядным платьем */
   if(sporty(a)&&(is(b,SUIT)||is(b,/^(Туфли|Клатч)/)||b.k==='dress'&&!sporty(b)&&a.k!=='shoes'))return true;
   /* лёгкая обувь и топ на бретелях — не под пуховик и шубу; угги и дутики — не к пиджаку и клатчу */
