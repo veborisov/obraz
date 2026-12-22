@@ -36,6 +36,7 @@ footer{color:var(--mute);font-size:12px;margin-top:24px}
 <main>
 <h1>Собери образ</h1>
 <p class="lead">Выберите вещь, а остальное подберём по цвету. Не нравится — нажмите «другой вариант».</p>
+<div class="tabs" id="money"></div>
 <section id="lookbox" hidden>
   <h2>Ваш образ</h2>
   <div class="grid look" id="look"></div>
@@ -52,7 +53,7 @@ const NAMES={dress:'Платья',skirt:'Юбки',bottom:'Брюки и джи�
 const NEUTRAL=['белый','чёрный','серый','бежевый','молочный','синий','деним'];
 const WARM=['бежевый','молочный','коричневый','горчичный','оранжевый','красный','бордовый','хаки'];
 const FRIENDS={'бордовый':['розовый'],'коричневый':['горчичный','оранжевый','хаки'],'розовый':['красный','бордовый'],'голубой':['синий','деним'],'зелёный':['хаки']};
-let tab='dress',anchor=null,shift={};
+let tab='dress',anchor=null,shift={},budget=0;
 const $=id=>document.getElementById(id);
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 function pair(a,b){
@@ -74,18 +75,29 @@ function slots(k){
   return['top','bottom','layer',k==='shoes'?'bag':'shoes'];
 }
 function hash(t){let h=0;for(const c of t)h=(h*31+c.charCodeAt(0))>>>0;return h}
+/* самая дешёвая подходящая вещь слота — сколько отложить из бюджета */
+function cheapest(slot){return Math.min(...ITEMS.filter(i=>(i.k===slot||slot==='bottom'&&i.k==='skirt')&&pair(anchor,i)>0).map(i=>i.price).concat(1e9))}
 function build(){
   const look=[anchor],out=[anchor];
-  for(const slot of slots(anchor.k)){
+  let left=budget?budget-anchor.price:1e9;
+  const plan=slots(anchor.k);
+  for(const [n,slot] of plan.entries()){
     if(slot==='layer'&&look.some(x=>x.p))continue;
-    const all=ITEMS.filter(i=>i.k===slot||slot==='bottom'&&i.k==='skirt')
+    /* жакет берём только если после него хватает на остальное */
+    const rest=plan.slice(n+1).filter(x=>x!=='layer').reduce((t,x)=>{const c=cheapest(x);return t+(c<1e9?c:0)},0);
+    let all=ITEMS.filter(i=>i.k===slot||slot==='bottom'&&i.k==='skirt')
       .map(i=>({i,s:Math.min(...look.map(x=>pair(x,i)))*3+look.reduce((n,x)=>n+pair(x,i),0)/look.length}))
       .filter(x=>x.s>0).sort((a,b)=>b.s-a.s||hash(anchor.id+a.i.id)-hash(anchor.id+b.i.id));
     if(!all.length)continue;
+    if(budget){
+      let fit=all.filter(x=>x.i.price<=left-rest);
+      if(!fit.length){if(slot==='layer')continue;fit=[all.reduce((a,b)=>b.i.price<a.i.price?b:a)]}
+      all=fit.sort((a,b)=>b.s-a.s);
+    }
     /* все достаточно хорошие варианты, в своём порядке для каждой первой вещи — образы не повторяются */
     const pool=all.filter(x=>x.s>=all[0].s-3).sort((a,b)=>hash(anchor.id+a.i.id)-hash(anchor.id+b.i.id));
     const item=pool[(shift[slot]||0)%pool.length].i;
-    look.push(item);out.push({slot,item,n:pool.length});
+    left-=item.price;look.push(item);out.push({slot,item,n:pool.length});
   }
   return out;
 }
@@ -105,10 +117,11 @@ function showLook(){
     inf.append(el('div','legal',item.legal));
     $('look').append(c);
   }
-  $('total').textContent='Весь образ: '+sum.toLocaleString('ru')+' ₽';
+  $('total').textContent='Весь образ: '+sum.toLocaleString('ru')+' ₽'+(budget&&sum>budget?' — дешевле с этой вещью не собрать':'');
 }
 function choose(item){anchor=item;shift={};location.hash=item.id;showLook();render();$('lookbox').scrollIntoView({behavior:'smooth'})}
 function render(){
+  $('money').replaceChildren(...[0,10000,15000,20000].map(v=>{const b=el('button',v===budget?'on':'',v?'до '+v.toLocaleString('ru')+' ₽':'Любой бюджет');b.onclick=()=>{budget=v;shift={};showLook();render()};return b}));
   $('tabs').replaceChildren(...Object.keys(NAMES).map(k=>{const b=el('button',k===tab?'on':'',NAMES[k]);b.onclick=()=>{tab=k;render()};return b}));
   $('grid').replaceChildren(...ITEMS.filter(i=>i.k===tab).map(i=>{const c=card(i);c.classList.add('pick');if(anchor&&anchor.id===i.id)c.classList.add('on');c.onclick=()=>choose(i);return c}));
 }
