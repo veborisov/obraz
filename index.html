@@ -40,6 +40,8 @@ button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .actions{display:flex;gap:8px;margin:10px 0 6px}
 .actions button{flex:1;padding:10px 8px}
 .legal{font-size:9px;color:var(--mute);word-break:break-word}
+.find{width:100%;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:8px;background:var(--card);color:var(--ink)}
+.row[hidden],.tabs[hidden]{display:none}
 .row{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .card{background:var(--card);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
@@ -98,9 +100,11 @@ footer{color:var(--mute);font-size:12px;margin-top:24px}
   <div class="legal" id="looklegal"></div>
 </section>
 <h2>Или начните со своей вещи</h2>
+<input class="find" id="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="Поиск: чёрная куртка, джинсы, бренд" aria-label="Поиск вещи">
 <div class="tabs" id="tabs"></div>
 <div class="row" id="colors"></div>
 <div class="grid" id="grid"></div>
+<p class="hint" id="none" hidden>Ничего не нашлось. Попробуйте проще: «юбка», «бежевый».</p>
 <button id="more" hidden>Показать ещё</button>
 <footer>Реклама. Ссылки партнёрские: за покупку мы получаем вознаграждение, цена для вас не меняется. Цены и наличие — на момент обновления страницы. Это не официальный сайт Lamoda: покупка и доставка — на lamoda.ru.</footer>
 </main>
@@ -149,9 +153,25 @@ function slots(k){
   return all.filter(x=>x!==own);
 }
 function hash(t){let h=0;for(const c of t)h=(h*31+c.charCodeAt(0))>>>0;return h}
+/* что не носят вместе, какого бы цвета ни было (отзыв друга: лонгслив под кардиган с длинной юбкой).
+   Жакет и жилет — только поверх тонкого: футболка, топ, блуза, рубашка; водолазка — без кардигана.
+   С длинной юбкой не берём лонгслив и кардиган. Тёплый жилет не надевают под верхнюю одежду. */
+const SHORT_SKIRTS=new Set(['MP002XW1KV5Y']);
+const is=(i,re)=>re.test(i.t);
+const longSkirt=i=>i.k==='skirt'&&!SHORT_SKIRTS.has(i.id)&&!is(i,/мини/i);
+const warmVest=i=>is(i,/^Жилет (утепл|мехов)/);
+function clash1(a,b){
+  if(b.k==='layer'&&a.k==='top'){
+    if(is(a,/^(Джемпер|Свитер|Свитшот|Худи|Толстовка|Лонгслив)/))return true;
+    if(is(a,/^Водолазка/)&&is(b,/^Кардиган/))return true;
+  }
+  if(longSkirt(a)&&(is(b,/^Лонгслив/)||is(b,/^Кардиган/)))return true;
+  return a.k==='coat'&&b.k==='layer'&&warmVest(b);
+}
+const clash=(a,b)=>clash1(a,b)||clash1(b,a);
 /* все подходящие вещи слота к уже выбранным */
 function matches(slot,look){
-  return ITEMS.filter(i=>slotOf(i)===slot)
+  return ITEMS.filter(i=>slotOf(i)===slot&&!look.some(x=>clash(x,i)))
     .map(i=>({i,s:Math.min(...look.map(x=>pair(x,i)))*3+look.reduce((n,x)=>n+pair(x,i),0)/look.length}))
     .filter(x=>x.s>0).sort((a,b)=>b.s-a.s||hash(salt+anchor.id+a.i.id)-hash(salt+anchor.id+b.i.id));
 }
@@ -164,6 +184,7 @@ function build(){
   for(const [n,slot] of plan.entries()){
     let item=BYID.get(fixed[slot]),all=matches(slot,look);
     if(!item){
+      if(slot==='layer'&&plan.includes('coat'))all=all.filter(x=>!warmVest(x.i));
       if(slot==='layer'&&look.some(x=>x.p))continue;
       if(!all.length)continue;
       /* жакет и верхнюю одежду берём, только если после них хватает на остальное */
@@ -199,9 +220,11 @@ const layout=()=>anchor.k==='dress'?['dress','coat','layer','shoes','bag']:['top
 const inLook=slot=>current.find(x=>x.slot===slot);
 /* чем можно заменить вещь места, не трогая остальные: сначала то, что влезает в бюджет */
 function options(slot){
-  const others=current.filter(x=>x.slot!==slot).map(x=>x.item);
+  const rest=current.filter(x=>x.slot!==slot);
+  /* верх, низ и платье важнее жакета: он не должен сужать их выбор */
+  const others=rest.filter(x=>slot==='layer'||x.slot!=='layer'||x.anchor).map(x=>x.item);
   const all=others.length?matches(slot,others).map(x=>x.i):ITEMS.filter(i=>slotOf(i)===slot);
-  const left=budget?budget-others.reduce((n,x)=>n+x.price,0):1e9;
+  const left=budget?budget-rest.reduce((n,x)=>n+x.item.price,0):1e9;
   const fit=all.filter(i=>i.price<=left);
   return {list:fit.concat(all.filter(i=>i.price>left)),fit:fit.length};
 }
@@ -210,12 +233,13 @@ function setItem(slot,item,dir){
   for(const x of current)fixed[x.slot]=x.item.id;
   if(slot===slotOf(anchor))anchor=item;else fixed[slot]=item.id;
   delete fixed[slotOf(anchor)];off.delete(slot);
+  for(const [k,id] of Object.entries(fixed))if(k!==slot&&clash(item,BYID.get(id)))delete fixed[k];
   showLook({slot,dir});
 }
 function flip(slot,dir){
   const cur=inLook(slot);if(!cur)return;
   const o=options(slot),list=o.fit>1?o.list.slice(0,o.fit):o.list;
-  if(list.length<2&&(!list.length||list[0].id===cur.item.id)){toast('К этому образу другой вещи по цвету нет');return}
+  if(list.length<2&&(!list.length||list[0].id===cur.item.id)){toast('Другой подходящей вещи к этому образу нет');return}
   const n=list.findIndex(i=>i.id===cur.item.id);
   setItem(slot,list[((n<0&&dir<0?0:n)+dir+list.length)%list.length],dir);
   if($('hint')){$('hint').hidden=true;try{localStorage.hint=1}catch(e){}}
@@ -224,7 +248,7 @@ function addSlot(slot){
   for(const x of current)fixed[x.slot]=x.item.id;delete fixed[slotOf(anchor)];
   off.delete(slot);
   const o=options(slot);
-  if(!o.list.length){off.add(slot);toast('Не нашлось: '+SLOT[slot]+' под эти цвета');return}
+  if(!o.list.length){off.add(slot);toast('Не нашлось: '+SLOT[slot]+' к этим вещам');return}
   fixed[slot]=o.list[0].id;showLook({slot});
   if(!o.fit)toast('В бюджет не влезает — показали самое дешёвое подходящее');
 }
@@ -251,8 +275,8 @@ function showLook(ch){
   box.replaceChildren(...layout().map(slot=>{
     const x=inLook(slot);
     if(!x){
-      const out=!off.has(slot);if(out)miss.push(SLOT[slot]);
-      const e=el('div','tile empty','+ '+SLOT[slot]+(out&&budget?' (сверх бюджета)':''));e.dataset.slot=slot;e.style.gridArea=slot;e.setAttribute('role','button');e.tabIndex=0;e.onclick=()=>addSlot(slot);return e;
+      const fits=matches(slot,current.map(y=>y.item)).length,out=!off.has(slot)&&fits;if(out)miss.push(SLOT[slot]);
+      const e=el('div','tile empty',fits?'+ '+SLOT[slot]+(out&&budget?' (сверх бюджета)':''):SLOT[slot]+' тут не нужен');e.dataset.slot=slot;e.style.gridArea=slot;e.setAttribute('role','button');e.tabIndex=0;e.onclick=()=>addSlot(slot);return e;
     }
     let t=old.get(slot+x.item.id);
     if(!t){t=tile(slot,x.item);t.classList.add(!ch?'nf':ch.slot!==slot?'nf':ch.dir<0?'nr':ch.dir>0?'nl':'nf')}else t.classList.remove('nf','nl','nr');
@@ -284,7 +308,7 @@ function fillSheet(strip){
   $('sdel').hidden=!!x.anchor&&current.length<2;
   if(strip){
     const o=options(sel),list=o.list.some(i=>i.id===it.id)?o.list:[it,...o.list];
-    $('scount').textContent=list.length>1?'Заменить: '+many(list.length,'вариант','варианта','вариантов'):'Других вариантов по цвету нет';
+    $('scount').textContent=list.length>1?'Заменить: '+many(list.length,'вариант','варианта','вариантов'):'Других подходящих вариантов нет';
     $('alts').replaceChildren(...list.map((i,n)=>{
       const a=el('div','alt'+(budget&&n>=o.fit&&i.id!==it.id?' far':''));a.dataset.id=i.id;const im=pic(i);im.loading='lazy';a.append(im,document.createTextNode(rub(i.price)));
       a.onclick=()=>{if(i.id!==inLook(sel)?.item.id)setItem(sel,i,0)};return a}));
@@ -311,15 +335,28 @@ function random(){
   const list=from.length?from:ITEMS;
   anchor=list[Math.floor(Math.random()*list.length)];shift={};fixed={};closeSheet();showLook();render();
 }
+/* поиск: все слова запроса, без окончаний, по названию, цвету и разделу */
+const norm=t=>t.toLowerCase().replace(/ё/g,'е');
+const WORDS={coat:'верхняя одежда',shoes:'обувь',bag:'',dress:'',top:'верх',bottom:'низ',skirt:'',layer:''};
+const HAY=new Map(ITEMS.map(i=>[i.id,norm(i.t+' '+i.c+' '+WORDS[i.k]).split(/[^a-zа-я0-9]+/)]));
+const ALIAS={'кофт':['джемпер','кардиган','водолазк','лонгслив','свитер'],'свитер':['свитер','джемпер'],'кроссы':['кроссовк'],'пиджак':['пиджак','жакет'],'блузк':['блуз']};
+function stem(w){const a=w.replace(/(ый|ий|ой|ая|яя|ое|ее|ые|ие|ую|юю)$/,'');return a!==w&&a.length>=3?a:w.length>=4?w.replace(/[аеиоуыьяю]$/,''):w}
+function search(text){
+  const q=norm(text).split(/[^a-zа-я0-9]+/).filter(Boolean).map(stem);
+  return q.length?ITEMS.filter(i=>q.every(w=>(ALIAS[w]||[w]).some(a=>HAY.get(i.id).some(h=>h.startsWith(a))))):null;
+}
 function render(){
   $('money').replaceChildren(...[0,10000,15000,25000].map(v=>btn(v===budget?'on':'',v?'до '+rub(v):'Любой бюджет',()=>{budget=v;shift={};fixed={};closeSheet();showLook();render()})));
   $('tabs').replaceChildren(...Object.keys(NAMES).map(k=>btn(k===tab?'on':'',NAMES[k],()=>{tab=k;color='';limit=12;render()})));
   const inTab=ITEMS.filter(i=>i.k===tab),have=Object.keys(HEX).filter(c=>inTab.some(i=>i.c===c));
   $('colors').replaceChildren(btn(color?'':'on','все цвета',()=>{color='';limit=12;render()}),...have.map(c=>{const b=btn('dot'+(c===color?' on':''),'',()=>{color=c;limit=12;render()});b.style.background=HEX[c];b.style.setProperty('--c',HEX[c]);b.title=c;b.setAttribute('aria-label',c);return b}));
-  const list=inTab.filter(i=>!color||i.c===color);
+  const found=search($('q').value),list=found||inTab.filter(i=>!color||i.c===color);
+  $('tabs').hidden=$('colors').hidden=!!found;$('none').hidden=!found||!!found.length;
   $('grid').replaceChildren(...list.slice(0,limit).map(i=>{const c=card(i);c.classList.add('pick');if(anchor&&anchor.id===i.id)c.classList.add('on');c.onclick=()=>choose(i);return c}));
   $('more').hidden=list.length<=limit;
 }
+$('q').oninput=()=>{limit=12;render()};
+$('q').onkeydown=e=>{if(e.key==='Enter')$('q').blur()};
 $('more').onclick=()=>{limit+=24;render()};
 $('rnd').onclick=random;
 $('sclose').onclick=closeSheet;
