@@ -26,7 +26,7 @@ button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(-
 button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 #lookbox{max-width:440px;margin:0 auto;scroll-margin-top:8px}
 .board{display:grid;gap:6px;grid-template-columns:1.45fr 1fr 1fr;grid-template-rows:1fr 1fr;grid-template-areas:"top coat layer" "bottom shoes bag";aspect-ratio:366/346}
-.board.d{grid-template-columns:2.2fr 1fr 1fr;grid-template-areas:"dress coat layer" "dress shoes bag";aspect-ratio:366/290}
+.board.d{grid-template-columns:2.2fr 1fr 1fr;grid-template-areas:"dress coat layer" "dress shoes bag";aspect-ratio:366/346}
 .tile{position:relative;border-radius:12px;overflow:hidden;background:#ecebe9;cursor:pointer;touch-action:pan-y;user-select:none;-webkit-user-select:none;min-height:0;min-width:0}
 .tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 30%;-webkit-user-drag:none}
 .tile[data-slot=top] img,.tile[data-slot=layer] img,.tile[data-slot=coat] img{object-position:50% 22%}
