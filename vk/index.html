@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Собери образ</title>
+<meta name="description" content="Выберите одну вещь — остальной образ подберётся по цвету и бюджету.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%238c3b4a'/%3E%3Cpath d='M16 9a3 3 0 1 1 3 3c-2 0-3 1-3 3l10 7H6l10-7' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#f6f3ef;--ink:#23201d;--mute:#7d756c;--card:#fff;--acc:#8c3b4a;--line:#ddd5cb}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font:15px/1.4 system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+main{max-width:720px;margin:0 auto;padding:14px 12px calc(96px + env(safe-area-inset-bottom))}
+h1{font-size:22px;margin:0}
+h2{font-size:17px;margin:26px 0 8px}
+.lead{color:var(--mute);margin:2px 0 10px;font-size:14px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:20px;padding:7px 14px;white-space:nowrap}
+button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+#lookbox{max-width:440px;margin:0 auto;scroll-margin-top:8px}
+.board{display:grid;gap:6px;grid-template-columns:1.45fr 1fr 1fr;grid-template-rows:1fr 1fr;grid-template-areas:"top coat layer" "bottom shoes bag";aspect-ratio:366/346}
+.board.d{grid-template-columns:2.2fr 1fr 1fr;grid-template-areas:"dress coat layer" "dress shoes bag";aspect-ratio:366/290}
+.tile{position:relative;border-radius:12px;overflow:hidden;background:#ecebe9;cursor:pointer;touch-action:pan-y;user-select:none;-webkit-user-select:none;min-height:0;min-width:0}
+.tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 30%;-webkit-user-drag:none}
+.tile[data-slot=top] img,.tile[data-slot=layer] img,.tile[data-slot=coat] img{object-position:50% 22%}
+.tile[data-slot=bottom] img{object-position:50% 45%}
+.tile[data-slot=shoes] img,.tile[data-slot=bag] img{object-position:50% 62%}
+.tile.sel{outline:3px solid var(--acc);outline-offset:-3px}
+.tile .tag{position:absolute;left:5px;bottom:5px;background:#fffffff0;border-radius:10px;padding:2px 7px;font-size:12px;font-weight:700;box-shadow:0 1px 3px #0002}
+.tile .flip{position:absolute;right:4px;top:4px;width:28px;height:28px;opacity:.9;padding:0;border:0;border-radius:50%;background:#fffffff0;font-size:17px;line-height:28px;box-shadow:0 1px 3px #0003}
+.tile.nl img{animation:nl .22s ease-out}.tile.nr img{animation:nr .22s ease-out}.tile.nf img{animation:nf .3s ease-out}
+@keyframes nl{from{transform:translateX(60%);opacity:.2}}@keyframes nr{from{transform:translateX(-60%);opacity:.2}}@keyframes nf{from{opacity:0}}
+.tile.empty{background:none;border:1.5px dashed #cfc5b8;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--mute);font-size:13px;padding:6px;line-height:1.25}
+.hint{margin:8px 0 0;font-size:13px;color:var(--mute);text-align:center}
+.actions{display:flex;gap:8px;margin:10px 0 6px}
+.actions button{flex:1;padding:10px 4px;font-size:14px}
+button[aria-pressed=true]{color:var(--acc);border-color:var(--acc);font-weight:600}
+#ideas h2{margin:20px 0 2px}
+#ideas .sub{margin:0 0 8px}
+.minis{display:flex;gap:8px;overflow-x:auto;padding:3px;margin:0 -3px;scrollbar-width:none}
+.minis::-webkit-scrollbar{display:none}
+.mini{position:relative;flex:none;width:141px;background:var(--card);border-radius:12px;overflow:hidden;cursor:pointer}
+.mini .th{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:#ecebe9;min-height:121px}
+.mini img{display:block;width:100%;height:60px;object-fit:cover;object-position:50% 25%;background:#eee}
+.mini b{display:block;padding:5px 8px 0;font-size:14px}
+.mini span{display:block;padding:0 8px 7px;font-size:12px;color:var(--mute)}
+.mini .del{position:absolute;right:3px;top:3px;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:#fffffff0;font-size:13px;line-height:30px;box-shadow:0 1px 3px #0003}
+#csave{display:block;width:100%;margin-top:4px;padding:10px}
+.legal{font-size:9px;color:var(--mute);word-break:break-word}
+.find{width:100%;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:8px;background:var(--card);color:var(--ink)}
+.row[hidden],.tabs[hidden]{display:none}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.card{background:var(--card);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.pick{cursor:pointer;border:2px solid transparent}
+.pick.on{border-color:var(--acc)}
+.card img{width:100%;height:auto;aspect-ratio:2/3;object-fit:cover;background:#eee}
+.info{padding:6px 8px 8px;display:flex;flex-direction:column;gap:3px;flex:1}
+.name{font-size:12px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.price{font-weight:700}
+.col{font-weight:400;font-size:11px;color:var(--mute);white-space:nowrap}
+.cnt{font-size:12px;opacity:.6;margin-left:5px}
+.from{font-size:11px;color:var(--mute)}
+.card.far img{opacity:.5}
+#money{gap:4px}
+#money button{flex:1 1 auto;font-size:13px;padding:7px 2px}
+@media(min-width:400px){#money button{font-size:14px}}
+.price{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 6px;margin-top:auto}
+.shead .name{-webkit-line-clamp:2}
+a.buy{display:block;text-align:center;background:var(--acc);color:#fff;text-decoration:none;border-radius:12px;padding:12px;font-weight:600;font-size:16px}
+.dot{width:30px;height:30px;padding:0;border-radius:50%;flex:none}
+.dot.on{outline:2px solid var(--acc);outline-offset:2px;background:var(--c);border-color:var(--line)}
+#more{display:block;margin:12px auto 0}
+footer{color:var(--mute);font-size:12px;margin-top:24px}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:#fffffff5;border-top:1px solid var(--line);padding:8px 12px calc(8px + env(safe-area-inset-bottom));display:flex;gap:10px;align-items:center;justify-content:center}
+.bar>div{flex:1;min-width:0;max-width:260px}
+.sum{font-size:18px;font-weight:700}
+.note{font-size:12px;color:var(--mute);line-height:1.2}
+.cta{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600;font-size:16px;padding:12px 20px;border-radius:14px}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:7;background:var(--bg);border-radius:18px 18px 0 0;box-shadow:0 -6px 24px #0003;padding:10px 12px calc(10px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto}
+.sheet[hidden],.shade[hidden],.bar[hidden]{display:none}
+.shead{display:flex;gap:8px;align-items:flex-start;justify-content:space-between;margin-bottom:8px}
+.shead .name{font-size:15px;font-weight:600}
+.sub{font-size:12px;color:var(--mute)}
+.x{width:34px;height:34px;padding:0;border-radius:50%;flex:none}
+.sheet .legal{margin:5px 0 8px}
+.lbl{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--mute);margin-bottom:6px}
+.lbl button{font-size:13px;padding:4px 10px}
+.strip{display:flex;gap:6px;overflow-x:auto;padding:3px;margin:0 -3px;scrollbar-width:none}
+.strip::-webkit-scrollbar{display:none}
+.alt{flex:none;width:74px;cursor:pointer;border-radius:10px;background:var(--card);overflow:hidden;font-size:12px;font-weight:600;text-align:center;padding-bottom:3px}
+.alt img{display:block;width:74px;height:104px;object-fit:cover;background:#eee}
+.alt.on{outline:3px solid var(--acc)}
+.alt.far{opacity:.55}
+#cart{z-index:9;max-height:86vh;overflow-y:auto}
+.shade{position:fixed;inset:0;background:#0007;z-index:8}
+.line{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;background:var(--card);border-radius:12px;padding:6px;margin-bottom:6px}
+.line img{width:46px;height:66px;object-fit:cover;border-radius:8px;flex:none;background:#eee}
+.line>div{flex:1;min-width:0}
+.line .legal{flex:none;width:100%;margin:0;font-size:8px}
+.line a.buy{flex:none;font-size:14px;padding:10px 14px}
+.line.seen a.buy{background:none;color:var(--acc);outline:1px solid var(--acc)}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:8px 14px;border-radius:12px;font-size:13px;z-index:10;max-width:90vw;text-align:center}
+@media(min-width:560px){.grid{grid-template-columns:repeat(4,1fr)}}
+/* компьютер: доска слева и не уезжает, каталог справа; карточка вещи открывается под каталогом, а не поверх доски */
+@media(min-width:960px){
+  :root{--g:max(12px,calc(50vw - 548px))}
+  main{max-width:1120px;display:grid;grid-template-columns:440px minmax(0,1fr);column-gap:32px;align-items:start}
+  .side{position:sticky;top:10px;grid-row:1/span 2}
+  #ideas,.cat{grid-column:2}
+  #ideas section:first-child h2,.cat h2{margin-top:6px}
+  #ideas section:not([hidden])~section h2,#ideas:has(section:not([hidden]))+.cat h2{margin-top:22px}
+  footer{grid-column:1/-1}
+  #sheet{left:calc(var(--g) + 472px);right:var(--g);max-width:none;margin:0}
+  .toast{bottom:100px}
+  .bar{justify-content:flex-start;padding-left:var(--g)}
+  .bar>div{flex:0 0 255px}
+}
+@media(min-width:960px) and (max-height:690px){.side{position:static}}
+</style>
+</head>
+<body>
+<main>
+<div class="side">
+<h1>Собери образ</h1>
+<p class="lead">Примеряйте вещи друг к другу: цвет, длина и слои подбираются сами.</p>
+<div class="tabs" id="money"></div>
+<section id="lookbox">
+  <div class="board" id="look"></div>
+  <p class="hint" id="hint">Проведите по вещи ← → — примерится другая. Нажмите — цена и замены.</p>
+  <div class="actions"><button id="rnd">Другой образ</button><button id="save" aria-pressed="false">♡ Сохранить</button><button id="share">Поделиться</button></div>
+  <div class="legal" id="looklegal"></div>
+</section>
+</div>
+<div id="ideas">
+<section id="varbox" hidden><h2>Ещё образы с этой вещью</h2><p class="sub" id="varsub"></p><div class="minis" id="vars"></div></section>
+<section id="savedbox" hidden><h2>Мои образы</h2><p class="sub">Хранятся только в этом браузере. Нажмите — образ вернётся на доску.</p><div class="minis" id="saved"></div></section>
+</div>
+<div class="cat">
+<h2>Или начните со своей вещи</h2>
+<input class="find" id="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="Поиск: чёрная куртка, джинсы, бренд" aria-label="Поиск вещи">
+<div class="tabs" id="tabs"></div>
+<div class="row" id="colors"></div>
+<div class="grid" id="grid"></div>
+<p class="hint" id="none" hidden>Ничего не нашлось. Попробуйте проще: «юбка», «бежевый».</p>
+<button id="more" hidden>Показать ещё</button>
+</div>
+<footer>Цены — из каталога на момент обновления страницы. Это не официальный сайт магазина, здесь ничего не продаётся. <a href="privacy.html">Конфиденциальность</a> · <a href="terms.html">Соглашение</a></footer>
+</main>
+<div class="bar" id="bar"><div><div class="sum" id="total"></div><div class="note" id="note"></div></div><button class="cta" id="buyall">Мой образ списком</button></div>
+<div class="sheet" id="sheet" hidden>
+  <div class="shead"><div><div class="name" id="sname"></div><div class="sub">Выберите замену из ленты</div></div><button class="x" id="sclose" aria-label="Закрыть">✕</button></div>
+  <a class="buy" id="sbuy" target="_blank" rel="noopener sponsored"></a>
+  <div class="legal" id="slegal"></div>
+  <div class="lbl"><span id="scount"></span><button id="sdel">Убрать</button></div>
+  <div class="strip" id="alts"></div>
+</div>
+<div class="shade" id="shade" hidden></div>
+<div class="sheet" id="cart" hidden>
+  <div class="shead"><div><div class="name" id="cname"></div><div class="sub">Вещи образа и цены на момент обновления.</div></div><button class="x" id="cclose" aria-label="Закрыть">✕</button></div>
+  <div id="lines"></div>
+  <button id="csave" aria-pressed="false"></button>
+</div>
+<script src="bridge.js"></script>
+<script>
+const DATA={"vk":1,"mp":"https://a.lmcdn.ru/img389x562/","ms":"g","items":[{"id":"XD001XW02YM5","k":"bag","c":"синий","p":0,"t":"Сумка Maison David","price":3740,"m":"X/D/XD001XW02YM5_29197515_1_v2_2x.jp"},{"id":"MP002XW1M9Z5","k":"bag","c":"бежевый","p":0,"t":"Сумка David Jones","price":2583,"m":"M/P/MP002XW1M9Z5_34235691_1_v3_2x.jp"},{"id":"MP002XW1M9Z9","k":"bag","c":"серый","p":0,"t":"Сумка David Jones","price":1711,"m":"M/P/MP002XW1M9Z9_34235776_1_v3_2x.jp"},{"id":"MP002XW1MA26","k":"bag","c":"жёлтый","p":0,"t":"Сумка Step Borg","price":7200,"m":"M/P/MP002XW1MA26_34040530_1_v2.jp"},{"id":"MP002XW1QGQA","k":"bag","c":"бежевый","p":0,"t":"Сумка David Jones","price":3440,"m":"M/P/MP002XW1QGQA_40230804_1_v3_2x.jp"},{"id":"MP002XW1QGRW","k":"bag","c":"бордовый","p":0,"t":"Сумка David Jones","price":2954,"m":"M/P/MP002XW1QGRW_40231487_1_v3_2x.jp"},{"id":"MP002XW1QGRE","k":"bag","c":"бежевый","p":0,"t":"Сумка David Jones","price":4076,"m":"M/P/MP002XW1QGRE_40231121_1_v3_2x.jp"},{"id":"MP002XW1QGR1","k":"bag","c":"бежевый","p":0,"t":"Сумка David Jones","price":3253,"m":"M/P/MP002XW1QGR1_40230979_1_v3_2x.jp"},{"id":"MP002XW1QGQD","k":"bag","c":"бежевый","p":0,"t":"Сумка и брелок David Jones","price":3440,"m":"M/P/MP002XW1QGQD_40230844_1_v3_2x.jp"},{"id":"MP002XW1QGRB","k":"bag","c":"чёрный","p":0,"t":"Сумка David Jones","price":4076,"m":"M/P/MP002XW1QGRB_40231017_1_v3_2x.jp"},{"id":"MP002XW1QGS5","k":"bag","c":"бежевый","p":0,"t":"Сумка David Jones","price":3066,"m":"M/P/MP002XW1QGS5_40231540_1_v3_2x.jp"},{"id":"MP002XW1QGQV","k":"bag","c":"чёрный","p":0,"t":"Сумка David Jones","price":3235,"m":"M/P/MP002XW1QGQV_40230999_1_v3_2x.jp"},{"id":"MP002XW1QGR8","k":"bag","c":"серый","p":0,"t":"Сумка David Jones","price":3478,"m":"M/P/MP002XW1QGR8_40230900_1_v3_2x.jp"},{"id":"MP002XW1QGWZ","k":"bag","c":"чёрный","p":0,"t":"Сумка Labbra","price":11390,"m":"M/P/MP002XW1QGWZ_40315327_1_v1_2x.jp"},{"id":"MP002XW1Q3A1","k":"bag","c":"чёрный","p":0,"t":"Сумка и кошелек May Va","price":2869,"m":"M/P/MP002XW1Q3A1_39965578_1_v1_2x.jp"},{"id":"MP002XW1Q396","k":"bag","c":"коричневый","p":0,"t":"Сумка May Va","price":2141,"m":"M/P/MP002XW1Q396_39964505_1_v1_2x.jp"},{"id":"MP002XW1Q3A4","k":"bag","c":"коричневый","p":0,"t":"Сумка и кошелек May Va","price":2787,"m":"M/P/MP002XW1Q3A4_39964515_1_v1_2x.jp"},{"id":"MP002XW1Q38O","k":"bag","c":"хаки","p":0,"t":"Сумка May Va","price":3429,"m":"M/P/MP002XW1Q38O_39979996_1_v1_2x.jp"},{"id":"MP002XW1Q39Q","k":"bag","c":"коричневый","p":0,"t":"Сумка May Va","price":2589,"m":"M/P/MP002XW1Q39Q_39954197_1_v1_2x.jp"},{"id":"MP002XW1Q39I","k":"bag","c":"коричневый","p":0,"t":"Сумка May Va","price":2449,"m":"M/P/MP002XW1Q39I_39965572_1_v1_2x.jp"},{"id":"MP002XW1Q3AF","k":"bag","c":"зелёный","p":0,"t":"Сумка May Va","price":2311,"m":"M/P/MP002XW1Q3AF_39965584_1_v1_2x.jp"},{"id":"MP002XW1P2C4","k":"bag","c":"бежевый","p":0,"t":"Сумка и брелок David Jones","price":3085,"m":"M/P/MP002XW1P2C4_38995419_1_v3_2x.jp"},{"id":"MP002XW1P2BY","k":"bag","c":"чёрный","p":0,"t":"Сумка David Jones","price":3328,"m":"M/P/MP002XW1P2BY_38995328_1_v3_2x.jp"},{"id":"MP002XW1P2BH","k":"bag","c":"бордовый","p":0,"t":"Сумка David Jones","price":3029,"m":"M/P/MP002XW1P2BH_38994361_1_v3_2x.jp"},{"id":"MP002XW1P24I","k":"bag","c":"красный","p":0,"t":"Сумка SELA","price":3679,"m":"M/P/MP002XW1P24I_38915583_1_v1_2x.jp"},{"id":"MP002XW1P2CT","k":"bag","c":"серый","p":0,"t":"Сумка David Jones","price":3029,"m":"M/P/MP002XW1P2CT_38996426_1_v3_2x.jp"},{"id":"MP002XW1P2CZ","k":"bag","c":"коричневый","p":0,"t":"Сумка David Jones","price":3085,"m":"M/P/MP002XW1P2CZ_38996539_1_v3_2x.jp"},{"id":"MP002XW1O211","k":"bag","c":"бежевый","p":0,"t":"Сумка David Jones","price":2074,"m":"M/P/MP002XW1O211_37900415_1_v3_2x.jp"},{"id":"MP002XW1O212","k":"bag","c":"коричневый","p":0,"t":"Сумка David Jones","price":2074,"m":"M/P/MP002XW1O212_37900413_1_v3_2x.jp"},{"id":"MP002XW1O20Z","k":"bag","c":"серый","p":0,"t":"Сумка David Jones","price":2963,"m":"M/P/MP002XW1O20Z_37900393_1_v3_2x.jp"},{"id":"MP002XW1O22W","k":"bag","c":"бежевый","p":0,"t":"Сумка David Jones","price":2700,"m":"M/P/MP002XW1O22W_37916787_1_v3_2x.jp"},{"id":"MP002XW1O22A","k":"bag","c":"бежевый","p":0,"t":"Сумка David Jones","price":1891,"m":"M/P/MP002XW1O22A_37915876_1_v3_2x.jp"},{"id":"MP002XW1O21O","k":"bag","c":"серый","p":0,"t":"Сумка David Jones","price":1904,"m":"M/P/MP002XW1O21O_37910994_1_v3_2x.jp"},{"id":"MP002XW1EKRG","k":"bag","c":"бордовый","p":0,"t":"Сумка Marina Adamenko","price":7790,"m":"M/P/MP002XW1EKRG_32074886_1_v2.jp"},{"id":"MP002XW1EKMA","k":"bag","c":"бежевый","p":1,"t":"Сумка Labbra","price":10320,"m":"M/P/MP002XW1EKMA_32514639_1_v2_2x.jp"},{"id":"MP002XW1EKN0","k":"bag","c":"серый","p":0,"t":"Сумка Labbra","price":11450,"m":"M/P/MP002XW1EKN0_32523841_1_v1_2x.jp"},{"id":"MP002XW0OSDE","k":"bag","c":"чёрный","p":0,"t":"Сумка Milana","price":4392,"m":"M/P/MP002XW0OSDE_22176908_1_v1.jp"},{"id":"MP002XW0OSD9","k":"bag","c":"чёрный","p":0,"t":"Сумка Milana","price":4792,"m":"M/P/MP002XW0OSD9_22175912_1_v1.jp"},{"id":"MP002XW0OSDG","k":"bag","c":"молочный","p":0,"t":"Сумка и брелок Milana","price":4792,"m":"M/P/MP002XW0OSDG_22175928_1_v1.jp"},{"id":"MP002XW0OSDC","k":"bag","c":"чёрный","p":0,"t":"Сумка и брелок Milana","price":4392,"m":"M/P/MP002XW0OSDC_22175922_1_v1.jp"},{"id":"MP002XW0OSD8","k":"bag","c":"молочный","p":0,"t":"Сумка Milana","price":4792,"m":"M/P/MP002XW0OSD8_22175909_1_v1.jp"},{"id":"MP002XW1Q7KN","k":"bag","c":"чёрный","p":0,"t":"Сумка Daniele Riccardi","price":10500,"m":"M/P/MP002XW1Q7KN_40364548_1_v2_2x.jp"},{"id":"MP002XW1QSXT","k":"bag","c":"коричневый","p":0,"t":"Сумка Blumi","price":5000,"m":"M/P/MP002XW1QSXT_40648676_1_v3_2x.jp"},{"id":"MP002XW1OMY1","k":"bag","c":"чёрный","p":0,"t":"Сумка Blumi","price":7000,"m":"M/P/MP002XW1OMY1_39993235_1_v5_2x.jp"},{"id":"XD001XW02YDX","k":"shoes","c":"бежевый","p":0,"t":"Ботинки Donna D’oro","price":3096,"m":"X/D/XD001XW02YDX_29203945_1_v2_2x.jp"},{"id":"XD001XW02YBL","k":"shoes","c":"коричневый","p":0,"t":"Ботинки Maison David","price":5282,"m":"X/D/XD001XW02YBL_29172121_1_v2_2x.jp"},{"id":"XD001XW02YC1","k":"shoes","c":"бежевый","p":0,"t":"Лоферы Maison David","price":5863,"m":"X/D/XD001XW02YC1_29172369_1_v2_2x.jp"},{"id":"XD001XW02WZ0","k":"shoes","c":"бежевый","p":0,"t":"Кроссовки V.I.Konty","price":6280,"m":"X/D/XD001XW02WZ0_29115384_1_v3_2x.jp"},{"id":"MP002XW1EG34","k":"shoes","c":"серый","p":0,"t":"Ботинки Kari","price":3146,"m":"M/P/MP002XW1EG34_37752610_1_v1_2x.jp"},{"id":"MP002XW1EG3D","k":"shoes","c":"коричневый","p":0,"t":"Ботинки Kari","price":2974,"m":"M/P/MP002XW1EG3D_37747897_1_v1_2x.jp"},{"id":"MP002XW1EG2J","k":"shoes","c":"коричневый","p":0,"t":"Кеды Kari","price":3735,"m":"M/P/MP002XW1EG2J_38034143_1_v1_2x.jp"},{"id":"MP002XW1EG2W","k":"shoes","c":"бежевый","p":0,"t":"Кроссовки Kari","price":2755,"m":"M/P/MP002XW1EG2W_37692315_1_v1_2x.jp"},{"id":"MP002XW1EG3A","k":"shoes","c":"чёрный","p":0,"t":"Ботинки Kari","price":2974,"m":"M/P/MP002XW1EG3A_37697023_1_v1_2x.jp"},{"id":"MP002XW1EG31","k":"shoes","c":"чёрный","p":0,"t":"Кроссовки Kari","price":2230,"m":"M/P/MP002XW1EG31_38499053_1_v1_2x.jp"},{"id":"MP002XW1EG3C","k":"shoes","c":"чёрный","p":0,"t":"Ботинки Kari","price":2974,"m":"M/P/MP002XW1EG3C_38411482_1_v1_2x.jp"},{"id":"MP002XW1EG28","k":"shoes","c":"коричневый","p":0,"t":"Лоферы Pierre Cardin","price":5580,"m":"M/P/MP002XW1EG28_37733925_1_v1_2x.jp"},{"id":"MP002XW1EG33","k":"shoes","c":"чёрный","p":0,"t":"Ботинки Kari","price":2974,"m":"M/P/MP002XW1EG33_38163559_1_v1_2x.jp"},{"id":"MP002XW1EG3I","k":"shoes","c":"чёрный","p":0,"t":"Ботинки Pierre Cardin","price":4328,"m":"M/P/MP002XW1EG3I_37732993_1_v1_2x.jp"},{"id":"MP002XW1O7PI","k":"shoes","c":"чёрный","p":0,"t":"Ботильоны Obba","price":6099,"m":"M/P/MP002XW1O7PI_38995033_1_v1_2x.jp"},{"id":"MP002XW1O7RO","k":"shoes","c":"чёрный","p":0,"t":"Сапоги Obba","price":4899,"m":"M/P/MP002XW1O7RO_39480171_1_v1_2x.jp"},{"id":"MP002XW1O7DK","k":"shoes","c":"серый","p":0,"t":"Ботинки Obba","price":3769,"m":"M/P/MP002XW1O7DK_39123410_1_v1_2x.jp"},{"id":"MP002XW1O796","k":"shoes","c":"чёрный","p":0,"t":"Ботильоны Obba","price":4159,"m":"M/P/MP002XW1O796_39148741_1_v1_2x.jp"},{"id":"MP002XW1O7ON","k":"shoes","c":"чёрный","p":0,"t":"Сапоги Obba","price":4999,"m":"M/P/MP002XW1O7ON_39511939_1_v1_2x.jp"},{"id":"MP002XW1O7LD","k":"shoes","c":"чёрный","p":0,"t":"Ботильоны Obba","price":5559,"m":"M/P/MP002XW1O7LD_39473228_1_v1_2x.jp"},{"id":"MP002XW0NFA6","k":"shoes","c":"бордовый","p":0,"t":"Сапоги Dino Ricci Select","price":3100,"m":"M/P/MP002XW0NFA6_29459198_1_v1_2x.jp"},{"id":"MP002XW0U2X9","k":"shoes","c":"чёрный","p":0,"t":"Ботинки Dino Ricci","price":2680,"m":"M/P/MP002XW0U2X9_29465978_1_v1_2x.jp"},{"id":"MP002XW1CM2K","k":"shoes","c":"бежевый","p":0,"t":"Ботинки NexPero","price":4488,"m":"M/P/MP002XW1CM2K_21005667_1_v1.jp"},{"id":"MP002XW1CM04","k":"shoes","c":"серый","p":0,"t":"Ботинки Dino Ricci","price":2515,"m":"M/P/MP002XW1CM04_21453878_1_v1.jp"},{"id":"MP002XW1CM2W","k":"shoes","c":"молочный","p":0,"t":"Ботинки NexPero","price":3228,"m":"M/P/MP002XW1CM2W_21002405_1_v1.jp"},{"id":"MP002XW1CM17","k":"shoes","c":"коричневый","p":0,"t":"Полусапоги Dino Ricci","price":3855,"m":"M/P/MP002XW1CM17_20966801_1_v1.jp"},{"id":"MP002XW1ONAC","k":"shoes","c":"бежевый","p":1,"t":"Ботильоны Miracio","price":5773,"m":"M/P/MP002XW1ONAC_38122479_1_v4_2x.jp"},{"id":"MP002XW1OOKI","k":"shoes","c":"коричневый","p":0,"t":"Сапоги Araz","price":7019,"m":"M/P/MP002XW1OOKI_39061475_1_v1_2x.jp"},{"id":"MP002XW1ONRJ","k":"shoes","c":"коричневый","p":0,"t":"Ботильоны Dino Ricci Select","price":5305,"m":"M/P/MP002XW1ONRJ_38410845_1_v1_2x.jp"},{"id":"MP002XW1ON9I","k":"shoes","c":"чёрный","p":0,"t":"Ботильоны Miracio","price":6995,"m":"M/P/MP002XW1ON9I_38121571_1_v4_2x.jp"},{"id":"MP002XW1OOMO","k":"shoes","c":"бежевый","p":0,"t":"Сапоги Araz","price":4267,"m":"M/P/MP002XW1OOMO_38997140_1_v1_2x.jp"},{"id":"MP002XW1OWNG","k":"shoes","c":"чёрный","p":0,"t":"Полусапоги Thomas Munz","price":3597,"m":"M/P/MP002XW1OWNG_38795927_1_v1_2x.jp"},{"id":"MP002XW1OWMR","k":"shoes","c":"чёрный","p":0,"t":"Ботинки Dino Ricci","price":4812,"m":"M/P/MP002XW1OWMR_38726049_1_v1_2x.jp"},{"id":"MP002XW1PV2Y","k":"shoes","c":"бежевый","p":0,"t":"Полусапоги Covani","price":4730,"m":"M/P/MP002XW1PV2Y_39649448_1_v1_2x.jp"},{"id":"MP002XW1PV3N","k":"shoes","c":"бежевый","p":0,"t":"Ботинки Covani","price":7700,"m":"M/P/MP002XW1PV3N_39639073_1_v1_2x.jp"},{"id":"MP002XW1PUYQ","k":"shoes","c":"коричневый","p":0,"t":"Ботинки Dino Ricci","price":8176,"m":"M/P/MP002XW1PUYQ_39639034_1_v1_2x.jp"},{"id":"MP002XW1PUAK","k":"shoes","c":"коричневый","p":0,"t":"Ботинки Dino Ricci","price":4284,"m":"M/P/MP002XW1PUAK_39640962_1_v1_2x.jp"},{"id":"MP002XW1PZFP","k":"shoes","c":"коричневый","p":0,"t":"Сапоги Makfine","price":6103,"m":"M/P/MP002XW1PZFP_39865898_1_v2_2x.jp"},{"id":"MP002XW1PZBV","k":"shoes","c":"коричневый","p":0,"t":"Ботинки Covani","price":4650,"m":"M/P/MP002XW1PZBV_39723313_1_v1_2x.jp"},{"id":"MP002XW1PZBX","k":"shoes","c":"чёрный","p":0,"t":"Сапоги Covani","price":7936,"m":"M/P/MP002XW1PZBX_39712107_1_v1_2x.jp"},{"id":"MP002XW1PZ48","k":"shoes","c":"чёрный","p":0,"t":"Ботильоны Thomas Munz","price":3973,"m":"M/P/MP002XW1PZ48_39806859_1_v1_2x.jp"},{"id":"MP002XW1QH0L","k":"shoes","c":"синий","p":0,"t":"Кеды X-Plode","price":4128,"m":"M/P/MP002XW1QH0L_40220896_1_v1_2x.jp"},{"id":"MP002XW1QGZD","k":"shoes","c":"молочный","p":0,"t":"Кроссовки X-Plode","price":4939,"m":"M/P/MP002XW1QGZD_40228216_1_v1_2x.jp"},{"id":"MP002XW1QH0F","k":"shoes","c":"серый","p":0,"t":"Кеды X-Plode","price":3899,"m":"M/P/MP002XW1QH0F_40219206_1_v1_2x.jp"},{"id":"MP002XW1QH0O","k":"shoes","c":"бордовый","p":0,"t":"Кеды X-Plode","price":4586,"m":"M/P/MP002XW1QH0O_40219226_1_v1_2x.jp"},{"id":"MP002XW1QGZ3","k":"shoes","c":"бордовый","p":0,"t":"Кроссовки X-Plode","price":4445,"m":"M/P/MP002XW1QGZ3_40229106_1_v1_2x.jp"},{"id":"MP002XW1QGZW","k":"shoes","c":"молочный","p":0,"t":"Кроссовки X-Plode","price":5096,"m":"M/P/MP002XW1QGZW_40237795_1_v1_2x.jp"},{"id":"MP002XW1QGZ9","k":"shoes","c":"молочный","p":1,"t":"Кроссовки X-Plode","price":4692,"m":"M/P/MP002XW1QGZ9_40229111_1_v1_2x.jp"},{"id":"MP002XW1P275","k":"shoes","c":"бордовый","p":0,"t":"Ботильоны Abricot","price":6860,"m":"M/P/MP002XW1P275_38997256_1_v1_2x.jp"},{"id":"MP002XW1P257","k":"shoes","c":"чёрный","p":0,"t":"Сапоги Abricot","price":9838,"m":"M/P/MP002XW1P257_39002352_1_v1_2x.jp"},{"id":"MP002XW1P268","k":"shoes","c":"коричневый","p":0,"t":"Сапоги Dino Ricci Premium","price":7560,"m":"M/P/MP002XW1P268_38812947_1_v1_2x.jp"},{"id":"MP002XW1P1YK","k":"shoes","c":"коричневый","p":0,"t":"Полусапоги Dino Ricci Premium","price":6748,"m":"M/P/MP002XW1P1YK_38812942_1_v1_2x.jp"},{"id":"MP002XW1O1OU","k":"shoes","c":"коричневый","p":0,"t":"Ботинки PlayToday","price":3755,"m":"M/P/MP002XW1O1OU_39383992_1_v2_2x.jp"},{"id":"MP002XW1EKPI","k":"shoes","c":"белый","p":0,"t":"Кеды Roberto Piraloff","price":3250,"m":"M/P/MP002XW1EKPI_32650135_1_v1_2x.jp"},{"id":"MP002XW1EKZ4","k":"shoes","c":"чёрный","p":0,"t":"Туфли Dino Ricci Select","price":4330,"m":"M/P/MP002XW1EKZ4_32654865_1_v1_2x.jp"},{"id":"MP002XW1EKNY","k":"shoes","c":"бежевый","p":0,"t":"Туфли Dino Ricci Select","price":2710,"m":"M/P/MP002XW1EKNY_32597586_1_v2_2x.jp"},{"id":"MP002XW0OMTT","k":"shoes","c":"голубой","p":0,"t":"Ботинки Marco&Art","price":10325,"m":"M/P/MP002XW0OMTT_22085252_1_v1.jp"},{"id":"MP002XW0OS4I","k":"shoes","c":"бежевый","p":0,"t":"Полусапоги Dino Ricci","price":4392,"m":"M/P/MP002XW0OS4I_22072824_1_v1.jp"},{"id":"MP002XW0O65N","k":"shoes","c":"бежевый","p":0,"t":"Лоферы Pauli","price":6950,"m":"M/P/MP002XW0O65N_19216503_1_v1.jp"},{"id":"MP002XW1Q7EP","k":"shoes","c":"коричневый","p":0,"t":"Ботинки Thomas Munz","price":5359,"m":"M/P/MP002XW1Q7EP_40126133_1_v1_2x.jp"},{"id":"MP002XW1Q7E2","k":"shoes","c":"чёрный","p":0,"t":"Ботильоны Thomas Munz","price":2724,"m":"M/P/MP002XW1Q7E2_40124835_1_v1_2x.jp"},{"id":"MP002XW1Q7E1","k":"shoes","c":"чёрный","p":0,"t":"Ботильоны Thomas Munz","price":3318,"m":"M/P/MP002XW1Q7E1_40143605_1_v1_2x.jp"},{"id":"MP002XW1Q7E4","k":"shoes","c":"чёрный","p":0,"t":"Ботинки Thomas Munz","price":3266,"m":"M/P/MP002XW1Q7E4_40124840_1_v1_2x.jp"},{"id":"MP002XW1E1H2","k":"shoes","c":"розовый","p":0,"t":"Туфли Marco Tozzi","price":3089,"m":"M/P/MP002XW1E1H2_32909348_1_v1_2x.jp"},{"id":"MP002XW1E1H3","k":"shoes","c":"красный","p":0,"t":"Туфли Marco Tozzi","price":3852,"m":"M/P/MP002XW1E1H3_32909353_1_v1_2x.jp"},{"id":"MP002XW1E0RZ","k":"shoes","c":"коричневый","p":0,"t":"Лоферы Kari","price":2737,"m":"M/P/MP002XW1E0RZ_37898779_1_v1_2x.jp"},{"id":"MP002XW1E0M8","k":"shoes","c":"серый","p":0,"t":"Кроссовки Kari","price":2230,"m":"M/P/MP002XW1E0M8_38034129_1_v1_2x.jp"},{"id":"MP002XW0MRVP","k":"shoes","c":"чёрный","p":0,"t":"Ботинки Lenuver","price":8400,"m":"M/P/MP002XW0MRVP_21584579_1_v1.jp"},{"id":"MP002XW0MERS","k":"shoes","c":"бежевый","p":0,"t":"Кеды Sbalo","price":2779,"m":"M/P/MP002XW0MERS_19835672_1_v1.jp"},{"id":"XD001XW02YOL","k":"top","c":"чёрный","p":1,"t":"Джемпер Calin Doux","price":4088,"m":"X/D/XD001XW02YOL_29203466_1_v4_2x.jp"},{"id":"XD001XW02Z1Y","k":"top","c":"белый","p":0,"t":"Футболка Top Top","price":3990,"m":"M/P/MP002XW0U73Q_29234963_1_v2_2x.jp"},{"id":"XD001XW02Z3V","k":"top","c":"молочный","p":0,"t":"Джемпер Calin Doux","price":4181,"m":"M/P/MP002XW0U7TH_29252194_1_v2_2x.jp"},{"id":"XD001XW02XED","k":"top","c":"бежевый","p":0,"t":"Водолазка Maison David","price":4851,"m":"X/D/XD001XW02XED_29121094_1_v2_2x.jp"},{"id":"XD001XW02XCU","k":"top","c":"чёрный","p":1,"t":"Блуза Helena Vera","price":3387,"m":"M/P/MP002XW0SE3A_29112743_1_v2_2x.jp"},{"id":"XD001XW02XD0","k":"top","c":"бордовый","p":1,"t":"Блуза Helena Vera","price":3387,"m":"M/P/MP002XW0SE3M_29112737_1_v2_2x.jp"},{"id":"XD001XW02X4T","k":"top","c":"сиреневый","p":0,"t":"Джемпер Maison David","price":4500,"m":"X/D/XD001XW02X4T_29083892_1_v2_2x.jp"},{"id":"XD001XW02WN0","k":"top","c":"бежевый","p":0,"t":"Водолазка Maison David","price":5400,"m":"X/D/XD001XW02WN0_29041710_1_v2_2x.jp"},{"id":"XD001XW02WFX","k":"top","c":"молочный","p":0,"t":"Джемпер Maison David","price":3645,"m":"X/D/XD001XW02WFX_29026830_1_v2_2x.jp"},{"id":"XD001XW02W7M","k":"top","c":"серый","p":0,"t":"Джемпер Maison David","price":4041,"m":"X/D/XD001XW02W7M_29004520_1_v2_2x.jp"},{"id":"MP002XW1EGEW","k":"top","c":"белый","p":0,"t":"Футболка OnStyle","price":1156,"m":"M/P/MP002XW1EGEW_31993885_1_v2_2x.jp"},{"id":"MP002XW1EG4X","k":"top","c":"жёлтый","p":0,"t":"Блуза O'STIN","price":1008,"m":"M/P/MP002XW1EG4X_32629778_1_v1_2x.jp"},{"id":"XD001XW031KQ","k":"top","c":"молочный","p":0,"t":"Водолазка Milnali","price":6450,"m":"M/P/MP002XW0UYEU_29668607_1_v2_2x.jp"},{"id":"XD001XW03QEI","k":"top","c":"бордовый","p":0,"t":"Футболка Novembre","price":4800,"m":"X/D/XD001XW03QEI_31085944_1_v2_2x.jp"},{"id":"XD001XW031KL","k":"top","c":"голубой","p":0,"t":"Топ Milnali","price":2994,"m":"M/P/MP002XW0UZEB_29688693_1_v2_2x.jp"},{"id":"XD001XW031KB","k":"top","c":"белый","p":0,"t":"Рубашка Milnali","price":5394,"m":"X/D/XD001XW031KB_29473920_1_v3_2x.jp"},{"id":"XD001XW031KS","k":"top","c":"синий","p":0,"t":"Водолазка Milnali","price":6450,"m":"M/P/MP002XW0UYEW_29689787_1_v2_2x.jp"},{"id":"XD001XW02WKR","k":"top","c":"оранжевый","p":0,"t":"Блуза Milnali","price":5394,"m":"X/D/XD001XW02WKR_29030520_1_v4_2x.jp"},{"id":"MP002XW1M9WQ","k":"top","c":"голубой","p":0,"t":"Футболка s.Oliver","price":2064,"m":"M/P/MP002XW1M9WQ_34144027_1_v2_2x.jp"},{"id":"MP002XW1MA8U","k":"top","c":"голубой","p":0,"t":"Блуза и брошь Salko","price":6936,"m":"M/P/MP002XW1MA8U_34434327_1_v1_2x.jp"},{"id":"MP002XW1M9XJ","k":"top","c":"белый","p":1,"t":"Футболка Comma","price":3895,"m":"M/P/MP002XW1M9XJ_34144482_1_v2_2x.jp"},{"id":"MP002XW1KVJ3","k":"top","c":"белый","p":1,"t":"Лонгслив VILATTE","price":3099,"m":"M/P/MP002XW1KVJ3_33304547_1_v1_2x.jp"},{"id":"MP002XW1KVO8","k":"top","c":"розовый","p":0,"t":"Футболка VILATTE","price":2999,"m":"M/P/MP002XW1KVO8_33270885_1_v1_2x.jp"},{"id":"MP002XW1KVN8","k":"top","c":"красный","p":0,"t":"Футболка VILATTE","price":2999,"m":"M/P/MP002XW1KVN8_33278272_1_v1_2x.jp"},{"id":"MP002XW1KVJ4","k":"top","c":"чёрный","p":1,"t":"Лонгслив VILATTE","price":3099,"m":"M/P/MP002XW1KVJ4_33299171_1_v1_2x.jp"},{"id":"MP002XW1KVOA","k":"top","c":"белый","p":0,"t":"Футболка VILATTE","price":2999,"m":"M/P/MP002XW1KVOA_33278326_1_v1_2x.jp"},{"id":"MP002XW1KVOI","k":"top","c":"чёрный","p":0,"t":"Футболка VILATTE","price":2999,"m":"M/P/MP002XW1KVOI_33278335_1_v1_2x.jp"},{"id":"MP002XW1DFBT","k":"top","c":"белый","p":0,"t":"Лонгслив FORMABLACK","price":2887,"m":"M/P/MP002XW1DFBT_31408177_1_v3_2x.jp"},{"id":"MP002XW1DFBN","k":"top","c":"чёрный","p":0,"t":"Лонгслив FORMABLACK","price":2887,"m":"M/P/MP002XW1DFBN_31408008_1_v3_2x.jp"},{"id":"MP002XW1QGVJ","k":"top","c":"чёрный","p":0,"t":"Джемпер Trends Brands","price":3594,"m":"M/P/MP002XW1QGVJ_40117588_1_v6_2x.jp"},{"id":"XD001XW04FE9","k":"top","c":"розовый","p":0,"t":"Блуза Viserdi","price":3547,"m":"X/D/XD001XW04FE9_32937792_1_v2_2x.jp"},{"id":"MP002XW1Q36B","k":"top","c":"коричневый","p":0,"t":"Блуза Vatum","price":2800,"m":"M/P/MP002XW1Q36B_39949889_1_v2_2x.jp"},{"id":"MP002XW1P2DN","k":"top","c":"голубой","p":1,"t":"Свитшот Tom Tailor","price":2967,"m":"M/P/MP002XW1P2DN_39134132_1_v1_2x.jp"},{"id":"MP002XW1P2E1","k":"top","c":"синий","p":0,"t":"Пуловер SWDR","price":4840,"m":"M/P/MP002XW1P2E1_38951303_1_v2_2x.jp"},{"id":"MP002XW1P1YJ","k":"top","c":"зелёный","p":0,"t":"Свитер Vestito","price":5010,"m":"M/P/MP002XW1P1YJ_39157690_1_v1_2x.jp"},{"id":"MP002XW1P1ZA","k":"top","c":"белый","p":0,"t":"Лонгслив SELA","price":1099,"m":"M/P/MP002XW1P1ZA_38991981_1_v1_2x.jp"},{"id":"MP002XW1P1ZE","k":"top","c":"чёрный","p":0,"t":"Рубашка SELA","price":1149,"m":"M/P/MP002XW1P1ZE_38547803_1_v2_2x.jp"},{"id":"MP002XW1O2FT","k":"top","c":"серый","p":0,"t":"Блуза Elit by Ter-Hakobyan","price":4457,"m":"M/P/MP002XW1O2FT_38849356_1_v1_2x.jp"},{"id":"MP002XW1O1Z8","k":"top","c":"бордовый","p":1,"t":"Водолазка Relppy","price":2975,"m":"M/P/MP002XW1O1Z8_37732790_1_v2_2x.jp"},{"id":"MP002XW1O1Y1","k":"top","c":"белый","p":0,"t":"Рубашка SELA","price":1999,"m":"M/P/MP002XW1O1Y1_37732444_1_v2_2x.jp"},{"id":"MP002XW1EL20","k":"top","c":"белый","p":0,"t":"Блуза Belucci","price":4933,"m":"M/P/MP002XW1EL20_33277791_1_v1_2x.jp"},{"id":"MP002XW1EKLO","k":"top","c":"чёрный","p":0,"t":"Лонгслив Magliera","price":1960,"m":"M/P/MP002XW1EKLO_32072151_1_v3_2x.jp"},{"id":"MP002XW1EKZ3","k":"top","c":"чёрный","p":0,"t":"Свитшот SELA","price":1609,"m":"M/P/MP002XW1EKZ3_32691224_1_v2_2x.jp"},{"id":"MP002XW1EKRZ","k":"top","c":"белый","p":1,"t":"Футболка Replay","price":1960,"m":"M/P/MP002XW1EKRZ_32667584_1_v1_2x.jp"},{"id":"MP002XW0OVQK","k":"top","c":"серый","p":0,"t":"Худи Woolook","price":7450,"m":"M/P/MP002XW0OVQK_22051096_1_v1.jpe"},{"id":"MP002XW1NLN3","k":"top","c":"белый","p":0,"t":"Джемпер O'STIN","price":1679,"m":"M/P/MP002XW1NLN3_37909722_1_v2.jp"},{"id":"MP002XW1NL53","k":"top","c":"бежевый","p":0,"t":"Блуза Solestika","price":2673,"m":"M/P/MP002XW1NL53_38829917_1_v2_2x.jp"},{"id":"MP002XW1NLHB","k":"top","c":"молочный","p":0,"t":"Пуловер O'STIN","price":1574,"m":"M/P/MP002XW1NLHB_38047715_1_v2_2x.jp"},{"id":"MP002XW1NL5K","k":"top","c":"белый","p":0,"t":"Лонгслив Artwear","price":2500,"m":"M/P/MP002XW1NL5K_36728115_1_v4_2x.jp"},{"id":"MP002XW1NLL3","k":"top","c":"чёрный","p":0,"t":"Джемпер O'STIN","price":1394,"m":"M/P/MP002XW1NLL3_37910428_1_v2.jp"},{"id":"MP002XW1NLLN","k":"top","c":"коричневый","p":0,"t":"Блуза O'STIN","price":1084,"m":"M/P/MP002XW1NLLN_37704641_1_v1_2x.jp"},{"id":"MP002XW1Q7C2","k":"top","c":"коричневый","p":1,"t":"Джемпер Calliope","price":1689,"m":"M/P/MP002XW1Q7C2_40233045_1_v2_2x.jp"},{"id":"MP002XW1Q7A1","k":"top","c":"красный","p":0,"t":"Джемпер The Key","price":5699,"m":"M/P/MP002XW1Q7A1_39843920_1_v3_2x.jp"},{"id":"MP002XW1Q6YK","k":"top","c":"серый","p":0,"t":"Джемпер Top Collection","price":4021,"m":"M/P/MP002XW1Q6YK_40047721_1_v4_2x.jp"},{"id":"MP002XW1Q7CA","k":"top","c":"зелёный","p":0,"t":"Пуловер Calliope","price":3299,"m":"M/P/MP002XW1Q7CA_40233012_1_v2_2x.jp"},{"id":"MP002XW1Q79Z","k":"top","c":"чёрный","p":0,"t":"Блуза The Key","price":5699,"m":"M/P/MP002XW1Q79Z_39843949_1_v3_2x.jp"},{"id":"MP002XW1Q7CH","k":"top","c":"чёрный","p":0,"t":"Джемпер Calliope","price":2299,"m":"M/P/MP002XW1Q7CH_40232973_1_v2_2x.jp"},{"id":"MP002XW0N40K","k":"top","c":"чёрный","p":0,"t":"Футболка La Urba Person","price":1322,"m":"M/P/MP002XW0N40K_19510103_1_v2_2x.jp"},{"id":"MP002XW0LLPF","k":"top","c":"бежевый","p":0,"t":"Джемпер Сиринга","price":6643,"m":"M/P/MP002XW0LLPF_18387496_1_v2.jpe"},{"id":"MP002XW1Q577","k":"top","c":"коричневый","p":0,"t":"Лонгслив Fafanda","price":2999,"m":"M/P/MP002XW1Q577_42449949_1_v1_2x.jp"},{"id":"MP002XW1OQPH","k":"top","c":"голубой","p":0,"t":"Свитер Minidino","price":6563,"m":"M/P/MP002XW1OQPH_38236514_1_v2_2x.jp"},{"id":"XD001XW02YLG","k":"bottom","c":"серый","p":0,"t":"Брюки Maison David","price":2276,"m":"X/D/XD001XW02YLG_29197353_1_v2_2x.jp"},{"id":"XD001XW02XCQ","k":"bottom","c":"горчичный","p":0,"t":"Брюки Helena Vera","price":3779,"m":"X/D/XD001XW02XCQ_29113329_1_v2_2x.jp"},{"id":"XD001XW02X93","k":"bottom","c":"молочный","p":0,"t":"Брюки Maison David","price":3893,"m":"X/D/XD001XW02X93_29102944_1_v2_2x.jp"},{"id":"XD001XW02XCR","k":"bottom","c":"голубой","p":0,"t":"Брюки Helena Vera","price":3779,"m":"X/D/XD001XW02XCR_29113316_1_v2_2x.jp"},{"id":"XD001XW02X8O","k":"bottom","c":"серый","p":0,"t":"Брюки Maison David","price":2396,"m":"X/D/XD001XW02X8O_29102939_1_v2_2x.jp"},{"id":"XD001XW02X91","k":"bottom","c":"коричневый","p":0,"t":"Брюки Maison David","price":7191,"m":"X/D/XD001XW02X91_29102983_1_v2_2x.jp"},{"id":"MP002XW1EG43","k":"bottom","c":"голубой","p":0,"t":"Джинсы Снежная Королева","price":2310,"m":"M/P/MP002XW1EG43_33112310_1_v1_2x.jp"},{"id":"MP002XW1EG2Y","k":"bottom","c":"деним","p":0,"t":"Джинсы Снежная Королева","price":1860,"m":"M/P/MP002XW1EG2Y_33156577_1_v1_2x.jp"},{"id":"MP002XW1EG9X","k":"bottom","c":"чёрный","p":0,"t":"Брюки O'STIN","price":3069,"m":"M/P/MP002XW1EG9X_32628244_1_v1_2x.jp"},{"id":"MP002XW1EG3X","k":"bottom","c":"молочный","p":0,"t":"Джинсы Снежная Королева","price":2540,"m":"M/P/MP002XW1EG3X_33119163_1_v1_2x.jp"},{"id":"XD001XW038I7","k":"bottom","c":"бордовый","p":0,"t":"Брюки Milnali","price":5994,"m":"X/D/XD001XW038I7_29817256_1_v3_2x.jp"},{"id":"XD001XW032Y4","k":"bottom","c":"бежевый","p":0,"t":"Брюки Milnali","price":5394,"m":"X/D/XD001XW032Y4_29619061_1_v3_2x.jp"},{"id":"XD001XW02BHH","k":"bottom","c":"серый","p":0,"t":"Брюки Milnali","price":7036,"m":"X/D/XD001XW02BHH_27635495_1_v3_2x.jp"},{"id":"XD001XW038J2","k":"bottom","c":"бордовый","p":0,"t":"Брюки Milnali","price":5394,"m":"X/D/XD001XW038J2_29817952_1_v2_2x.jp"},{"id":"XD001XW02ZW8","k":"bottom","c":"коричневый","p":0,"t":"Брюки Milnali","price":5994,"m":"X/D/XD001XW02ZW8_29295624_1_v3_2x.jp"},{"id":"MP002XW1MA71","k":"bottom","c":"хаки","p":0,"t":"Брюки s.Oliver","price":4695,"m":"M/P/MP002XW1MA71_34052093_1_v2_2x.jp"},{"id":"MP002XW1MA74","k":"bottom","c":"чёрный","p":0,"t":"Брюки Comma","price":5496,"m":"M/P/MP002XW1MA74_34052028_1_v2_2x.jp"},{"id":"MP002XW1KVPA","k":"bottom","c":"молочный","p":0,"t":"Джинсы VILATTE","price":5399,"m":"M/P/MP002XW1KVPA_33388428_1_v1_2x.jp"},{"id":"MP002XW1DFXC","k":"bottom","c":"чёрный","p":0,"t":"Джинсы Onemora","price":6790,"m":"M/P/MP002XW1DFXC_31411882_1_v2.jp"},{"id":"MP002XW1DFQ3","k":"bottom","c":"деним","p":0,"t":"Джинсы Zeem","price":4000,"m":"M/P/MP002XW1DFQ3_35027191_1_v3_2x.jp"},{"id":"MP002XW1DFY7","k":"bottom","c":"чёрный","p":0,"t":"Брюки Onemora","price":3690,"m":"M/P/MP002XW1DFY7_31412379_1_v2.jp"},{"id":"XD001XW04SMK","k":"bottom","c":"серый","p":1,"t":"Брюки Lilly Bennet","price":2634,"m":"M/P/MP002XW1LNDL_33613914_1_v2_2x.jp"},{"id":"MP002XW1O27I","k":"bottom","c":"хаки","p":0,"t":"Брюки Calliope","price":2045,"m":"M/P/MP002XW1O27I_38006848_1_v2_2x.jp","f":"s"},{"id":"MP002XW1O27R","k":"bottom","c":"синий","p":0,"t":"Брюки Calliope","price":1299,"m":"M/P/MP002XW1O27R_38380418_1_v2_2x.jp"},{"id":"MP002XW1O27T","k":"bottom","c":"хаки","p":0,"t":"Брюки Calliope","price":1299,"m":"M/P/MP002XW1O27T_38380484_1_v2_2x.jp"},{"id":"MP002XW1O286","k":"bottom","c":"чёрный","p":0,"t":"Брюки Calliope","price":1814,"m":"M/P/MP002XW1O286_38374463_1_v2.jp"},{"id":"MP002XW1O28G","k":"bottom","c":"деним","p":0,"t":"Джинсы Calliope","price":2599,"m":"M/P/MP002XW1O28G_38016807_1_v2_2x.jp"},{"id":"MP002XW1EKJ5","k":"bottom","c":"голубой","p":0,"t":"Брюки Mira Chic","price":5250,"m":"M/P/MP002XW1EKJ5_32076251_1_v6_2x.jp"},{"id":"MP002XW0OR5J","k":"bottom","c":"чёрный","p":0,"t":"Джинсы To Be Blossom","price":4995,"m":"M/P/MP002XW0OR5J_21983970_1_v1.jpe"},{"id":"MP002XW1NLPD","k":"bottom","c":"деним","p":0,"t":"Джинсы Mossmore","price":5985,"m":"M/P/MP002XW1NLPD_37867126_1_v2_2x.jp"},{"id":"MP002XW1NLL5","k":"bottom","c":"коричневый","p":0,"t":"Джинсы O'STIN","price":4587,"m":"M/P/MP002XW1NLL5_39886061_1_v2_2x.jp"},{"id":"MP002XW1NLGJ","k":"bottom","c":"серый","p":0,"t":"Брюки O'STIN","price":1678,"m":"M/P/MP002XW1NLGJ_37966449_1_v1_2x.jp"},{"id":"MP002XW1NLHJ","k":"bottom","c":"коричневый","p":0,"t":"Брюки O'STIN","price":1438,"m":"M/P/MP002XW1NLHJ_39024013_1_v1_2x.jp"},{"id":"MP002XW1Q77C","k":"bottom","c":"бордовый","p":0,"t":"Брюки The Key","price":6899,"m":"M/P/MP002XW1Q77C_39841409_1_v3_2x.jp"},{"id":"MP002XW1Q7LQ","k":"bottom","c":"деним","p":0,"t":"Джинсы Gaxgax","price":3950,"m":"M/P/MP002XW1Q7LQ_40168347_1_v1_2x.jp"},{"id":"MP002XW1Q716","k":"bottom","c":"коричневый","p":0,"t":"Брюки SUMATOXA","price":5785,"m":"M/P/MP002XW1Q716_39838240_1_v2_2x.jp"},{"id":"MP002XW1E1SM","k":"bottom","c":"голубой","p":0,"t":"Джинсы BT_est2018","price":5575,"m":"M/P/MP002XW1E1SM_31771730_1_v3_2x.jp"},{"id":"MP002XW0KSNG","k":"bottom","c":"серый","p":0,"t":"Брюки LMP","price":4380,"m":"M/P/MP002XW0KSNG_18266986_1_v2_2x.jp","f":"s"},{"id":"MP002XW0OC8R","k":"bottom","c":"деним","p":0,"t":"Джинсы To Be One","price":2499,"m":"M/P/MP002XW0OC8R_20767240_1_v1_2x.jp"},{"id":"MP002XW0M39C","k":"bottom","c":"оранжевый","p":0,"t":"Брюки Сиринга","price":3764,"m":"M/P/MP002XW0M39C_18581539_1_v1.jpe"},{"id":"MP002XW0O5WO","k":"bottom","c":"чёрный","p":0,"t":"Брюки Spirit of Kattana","price":6000,"m":"M/P/MP002XW0O5WO_21737907_1_v2.jpe"},{"id":"XD001XW02X3T","k":"skirt","c":"сиреневый","p":0,"t":"Юбка Maison David","price":6990,"m":"X/D/XD001XW02X3T_29083372_1_v2_2x.jp"},{"id":"XD001XW02Y1V","k":"skirt","c":"коричневый","p":0,"t":"Юбка Maison David","price":6990,"m":"X/D/XD001XW02Y1V_29144787_1_v2_2x.jp"},{"id":"XD001XW02WNY","k":"skirt","c":"синий","p":1,"t":"Юбка Maison David","price":6990,"m":"X/D/XD001XW02WNY_29039989_1_v2_2x.jp"},{"id":"XD001XW02X3X","k":"skirt","c":"чёрный","p":1,"t":"Юбка Maison David","price":6151,"m":"X/D/XD001XW02X3X_29083220_1_v2_2x.jp"},{"id":"XD001XW02WNK","k":"skirt","c":"розовый","p":0,"t":"Юбка Maison David","price":6151,"m":"X/D/XD001XW02WNK_29040174_1_v2_2x.jp"},{"id":"XD001XW02WNV","k":"skirt","c":"коричневый","p":1,"t":"Юбка Maison David","price":6151,"m":"X/D/XD001XW02WNV_29040038_1_v2_2x.jp"},{"id":"XD001XW02T8T","k":"skirt","c":"бежевый","p":1,"t":"Юбка Milnali","price":5394,"m":"M/P/MP002XW0UZE9_29688684_1_v2_2x.jp"},{"id":"MP002XW1MA6B","k":"skirt","c":"серый","p":0,"t":"Юбка Juliya Trozenko","price":6300,"m":"M/P/MP002XW1MA6B_34702941_1_v2_2x.jp"},{"id":"MP002XW1M9KR","k":"skirt","c":"бежевый","p":0,"t":"Юбка Terranova","price":1559,"m":"M/P/MP002XW1M9KR_34142392_1_v3_2x.jp"},{"id":"MP002XW1KVRL","k":"skirt","c":"коричневый","p":0,"t":"Юбка Blauz","price":4000,"m":"M/P/MP002XW1KVRL_33165849_1_v2.jp"},{"id":"MP002XW1KV5Y","k":"skirt","c":"голубой","p":1,"t":"Юбка Calista","price":6293,"m":"M/P/MP002XW1KV5Y_33091328_1_v3_2x.jp","f":"m"},{"id":"MP002XW1QH1J","k":"skirt","c":"коричневый","p":0,"t":"Юбка Iroshka","price":2798,"m":"M/P/MP002XW1QH1J_40124486_1_v4_2x.jp"},{"id":"XD001XW04GHB","k":"skirt","c":"голубой","p":0,"t":"Юбка Viserdi","price":3832,"m":"X/D/XD001XW04GHB_32988670_1_v2_2x.jp"},{"id":"XD001XW04CE1","k":"skirt","c":"синий","p":0,"t":"Юбка Viserdi","price":3110,"m":"X/D/XD001XW04CE1_32711122_1_v2_2x.jp"},{"id":"XD001XW04KCO","k":"skirt","c":"бежевый","p":0,"t":"Юбка Viserdi","price":5847,"m":"X/D/XD001XW04KCO_33168488_1_v2_2x.jp"},{"id":"XD001XW04GT6","k":"skirt","c":"розовый","p":0,"t":"Юбка Viserdi","price":3748,"m":"X/D/XD001XW04GT6_33009171_1_v2_2x.jp"},{"id":"MP002XW1Q35K","k":"skirt","c":"голубой","p":0,"t":"Юбка s.Oliver","price":6657,"m":"M/P/MP002XW1Q35K_39842428_1_v2_2x.jp","f":"m"},{"id":"MP002XW1P237","k":"skirt","c":"бордовый","p":1,"t":"Юбка Settimo Senso","price":4893,"m":"M/P/MP002XW1P237_38548607_1_v2_2x.jp"},{"id":"MP002XW1O1ZN","k":"skirt","c":"чёрный","p":0,"t":"Юбка Rogozhka","price":3900,"m":"M/P/MP002XW1O1ZN_37733341_1_v2_2x.jp","f":"m"},{"id":"MP002XW1O274","k":"skirt","c":"чёрный","p":0,"t":"Юбка Calliope","price":1959,"m":"M/P/MP002XW1O274_38388385_1_v2_2x.jp","f":"m"},{"id":"MP002XW1O273","k":"skirt","c":"бордовый","p":1,"t":"Юбка Calliope","price":1649,"m":"M/P/MP002XW1O273_37988672_1_v2_2x.jp","f":"m"},{"id":"MP002XW0OFYB","k":"skirt","c":"чёрный","p":0,"t":"Юбка Tram","price":3570,"m":"M/P/MP002XW0OFYB_20727766_1_v1.jpe"},{"id":"MP002XW1NLPK","k":"skirt","c":"коричневый","p":0,"t":"Юбка La Mia Nicole","price":2379,"m":"M/P/MP002XW1NLPK_37964426_1_v2_2x.jp","f":"m"},{"id":"MP002XW1NLDU","k":"skirt","c":"бежевый","p":0,"t":"Юбка Serginnetti","price":5216,"m":"M/P/MP002XW1NLDU_36715406_1_v2_2x.jp"},{"id":"MP002XW1Q7BY","k":"skirt","c":"синий","p":0,"t":"Юбка Calliope","price":2639,"m":"M/P/MP002XW1Q7BY_40233080_1_v2_2x.jp"},{"id":"MP002XW1Q76U","k":"skirt","c":"чёрный","p":1,"t":"Юбка Falinda","price":5099,"m":"M/P/MP002XW1Q76U_40249280_1_v1_2x.jp"},{"id":"MP002XW1Q1Y4","k":"skirt","c":"чёрный","p":0,"t":"Юбка Fafanda","price":4999,"m":"M/P/MP002XW1Q1Y4_42455425_1_v1_2x.jp"},{"id":"MP002XW1Q1Y3","k":"skirt","c":"бежевый","p":0,"t":"Юбка Fafanda","price":5999,"m":"M/P/MP002XW1Q1Y3_42453805_1_v1_2x.jp","f":"m"},{"id":"MP002XW1PV27","k":"skirt","c":"коричневый","p":0,"t":"Юбка GLY","price":6990,"m":"M/P/MP002XW1PV27_39961743_1_v3_2x.jp"},{"id":"XD001XW02XAK","k":"layer","c":"молочный","p":0,"t":"Жилет GLVR","price":4999,"m":"X/D/XD001XW02XAK_29107072_1_v2.jp"},{"id":"XD001XW02WBP","k":"layer","c":"чёрный","p":0,"t":"Кардиган Helena Vera","price":2446,"m":"M/P/MP002XW0NI5Z_29103967_1_v2_2x.jp"},{"id":"XD001XW02WAK","k":"layer","c":"бежевый","p":0,"t":"Жилет утепленный Maison David","price":5996,"m":"X/D/XD001XW02WAK_38021799_1_v2_2x.jp"},{"id":"XD001XW02WAM","k":"layer","c":"молочный","p":0,"t":"Жилет меховой Maison David","price":5996,"m":"X/D/XD001XW02WAM_38022126_1_v2_2x.jp"},{"id":"XD001XW02WBS","k":"layer","c":"красный","p":0,"t":"Кардиган Helena Vera","price":2446,"m":"M/P/MP002XW0NI62_29103989_1_v2_2x.jp"},{"id":"MP002XW1EG3T","k":"layer","c":"белый","p":0,"t":"Кардиган Снежная Королева","price":1260,"m":"M/P/MP002XW1EG3T_32641913_1_v1_2x.jp"},{"id":"XD001XW031Z7","k":"layer","c":"чёрный","p":0,"t":"Кардиган Milnali","price":5394,"m":"M/P/MP002XW0UYFC_29668993_1_v2_2x.jp"},{"id":"XD001XW02OJ2","k":"layer","c":"бежевый","p":0,"t":"Жакет Milnali","price":7007,"m":"X/D/XD001XW02OJ2_28364518_1_v2_2x.jp"},{"id":"XD001XW031Z6","k":"layer","c":"бежевый","p":0,"t":"Кардиган Milnali","price":5394,"m":"M/P/MP002XW0UYFD_29669001_1_v2_2x.jp"},{"id":"MP002XW1MA80","k":"layer","c":"чёрный","p":0,"t":"Жилет Avelontailor","price":1599,"m":"M/P/MP002XW1MA80_34481369_1_v1_2x.jp"},{"id":"MP002XW1KVJS","k":"layer","c":"зелёный","p":0,"t":"Кардиган LMP","price":5940,"m":"M/P/MP002XW1KVJS_33043350_1_v2.jp"},{"id":"XD001XW04WH2","k":"layer","c":"синий","p":0,"t":"Жилет утепленный Avi","price":5083,"m":"X/D/XD001XW04WH2_33894416_1_v2_2x.jp"},{"id":"MP002XW1P2FY","k":"layer","c":"серый","p":0,"t":"Кардиган SWDR","price":5850,"m":"M/P/MP002XW1P2FY_38951498_1_v2_2x.jp"},{"id":"MP002XW1EKJ8","k":"layer","c":"синий","p":0,"t":"Жилет Снежная Королева","price":2760,"m":"M/P/MP002XW1EKJ8_32817895_1_v1_2x.jp"},{"id":"MP002XW1EKIL","k":"layer","c":"чёрный","p":0,"t":"Жилет Снежная Королева","price":1640,"m":"M/P/MP002XW1EKIL_33031193_1_v1_2x.jp"},{"id":"MP002XW1EKIZ","k":"layer","c":"молочный","p":0,"t":"Жилет Снежная Королева","price":1940,"m":"M/P/MP002XW1EKIZ_33395877_1_v1_2x.jp"},{"id":"MP002XW1NLN2","k":"layer","c":"чёрный","p":0,"t":"Жакет O'STIN","price":3148,"m":"M/P/MP002XW1NLN2_37913138_1_v2.jp"},{"id":"MP002XW1NLPS","k":"layer","c":"синий","p":0,"t":"Кардиган V.S","price":7600,"m":"M/P/MP002XW1NLPS_36718518_1_v3_2x.jp"},{"id":"MP002XW1NLKU","k":"layer","c":"серый","p":1,"t":"Жакет O'STIN","price":4592,"m":"M/P/MP002XW1NLKU_38360592_1_v2.jp"},{"id":"MP002XW1NKY1","k":"layer","c":"чёрный","p":0,"t":"Кардиган I want dress","price":2995,"m":"M/P/MP002XW1NKY1_38894360_1_v2_2x.jp"},{"id":"MP002XW1NLLW","k":"layer","c":"бежевый","p":0,"t":"Жилет утепленный O'STIN","price":3499,"m":"M/P/MP002XW1NLLW_38077953_1_v3_2x.jp"},{"id":"MP002XW1Q7CB","k":"layer","c":"молочный","p":0,"t":"Кардиган Calliope","price":2364,"m":"M/P/MP002XW1Q7CB_40233003_1_v2_2x.jp"},{"id":"MP002XW1Q7BS","k":"layer","c":"серый","p":0,"t":"Жакет Calliope","price":3599,"m":"M/P/MP002XW1Q7BS_40314878_1_v2_2x.jp"},{"id":"MP002XW1Q7AD","k":"layer","c":"красный","p":0,"t":"Кардиган The Key","price":5699,"m":"M/P/MP002XW1Q7AD_39843756_1_v2_2x.jp"},{"id":"MP002XW1Q7BV","k":"layer","c":"бордовый","p":0,"t":"Жакет Calliope","price":6159,"m":"M/P/MP002XW1Q7BV_40233096_1_v2_2x.jp"},{"id":"MP002XW1E191","k":"layer","c":"молочный","p":0,"t":"Жакет Wow Melony","price":7690,"m":"M/P/MP002XW1E191_31760760_1_v2.jp"},{"id":"MP002XW1E17O","k":"layer","c":"розовый","p":1,"t":"Кардиган Top Top","price":8001,"m":"M/P/MP002XW1E17O_32058040_1_v2_2x.jp"},{"id":"MP002XW1E1B8","k":"layer","c":"молочный","p":0,"t":"Жилет утепленный Olso","price":6336,"m":"M/P/MP002XW1E1B8_32070514_1_v3_2x.jp"},{"id":"MP002XW1E1BA","k":"layer","c":"бордовый","p":0,"t":"Жилет утепленный Olso","price":6336,"m":"M/P/MP002XW1E1BA_32070123_1_v5_2x.jp"},{"id":"MP002XW1E0ZN","k":"layer","c":"хаки","p":0,"t":"Жакет Fancy Code","price":7366,"m":"M/P/MP002XW1E0ZN_32599467_1_v3_2x.jp"},{"id":"MP002XW0KN1V","k":"layer","c":"чёрный","p":0,"t":"Жакет To Be One","price":4999,"m":"M/P/MP002XW0KN1V_18223789_1_v1_2x.jp"},{"id":"MP002XW0KJ1X","k":"layer","c":"зелёный","p":0,"t":"Жилет Сиринга","price":5467,"m":"M/P/MP002XW0KJ1X_18223761_1_v2_2x.jp"},{"id":"MP002XW0MD7B","k":"layer","c":"молочный","p":0,"t":"Жакет To Be One","price":6999,"m":"M/P/MP002XW0MD7B_18783792_1_v1_2x.jp"},{"id":"MP002XW1PJO2","k":"layer","c":"молочный","p":0,"t":"Кардиган Sansa","price":7693,"m":"M/P/MP002XW1PJO2_39248242_1_v2_2x.jp"},{"id":"XD001XW02WV3","k":"dress","c":"бордовый","p":0,"t":"Платье Maison David","price":6040,"m":"X/D/XD001XW02WV3_29060660_1_v2_2x.jp"},{"id":"MP002XW1EGKM","k":"dress","c":"бежевый","p":1,"t":"Платье Снежная Королева","price":1640,"m":"M/P/MP002XW1EGKM_34141680_1_v1_2x.jp"},{"id":"MP002XW1EGKE","k":"dress","c":"коричневый","p":1,"t":"Платье Снежная Королева","price":1640,"m":"M/P/MP002XW1EGKE_34110696_1_v1_2x.jp"},{"id":"MP002XW1EGKI","k":"dress","c":"чёрный","p":0,"t":"Платье Снежная Королева","price":1260,"m":"M/P/MP002XW1EGKI_33232709_1_v1_2x.jp"},{"id":"MP002XW1EGKK","k":"dress","c":"бежевый","p":0,"t":"Платье Снежная Королева","price":2090,"m":"M/P/MP002XW1EGKK_34136613_1_v1_2x.jp"},{"id":"MP002XW1EGKV","k":"dress","c":"хаки","p":0,"t":"Платье Снежная Королева","price":1640,"m":"M/P/MP002XW1EGKV_34135482_1_v1_2x.jp"},{"id":"MP002XW1EGKG","k":"dress","c":"бежевый","p":0,"t":"Платье Снежная Королева","price":1790,"m":"M/P/MP002XW1EGKG_33232705_1_v1_2x.jp"},{"id":"MP002XW1EGKJ","k":"dress","c":"красный","p":1,"t":"Платье Снежная Королева","price":1260,"m":"M/P/MP002XW1EGKJ_33232713_1_v2_2x.jp"},{"id":"MP002XW1EG19","k":"dress","c":"коричневый","p":0,"t":"Платье Снежная Королева","price":2610,"m":"M/P/MP002XW1EG19_33112302_1_v1_2x.jp"},{"id":"MP002XW1EGKF","k":"dress","c":"бежевый","p":1,"t":"Платье Снежная Королева","price":1640,"m":"M/P/MP002XW1EGKF_34143528_1_v1_2x.jp"},{"id":"XD001XW02965","k":"dress","c":"синий","p":0,"t":"Платье Milnali","price":5867,"m":"X/D/XD001XW02965_27519559_1_v2_2x.jp"},{"id":"XD001XW02T5A","k":"dress","c":"коричневый","p":1,"t":"Платье Milnali","price":5934,"m":"X/D/XD001XW02T5A_28736390_1_v2_2x.jp"},{"id":"XD001XW031EV","k":"dress","c":"серый","p":0,"t":"Платье Milnali","price":3713,"m":"X/D/XD001XW031EV_29475451_1_v3_2x.jp"},{"id":"XD001XW02T5E","k":"dress","c":"горчичный","p":0,"t":"Платье Milnali","price":6571,"m":"M/P/MP002XW0UYHC_29670193_1_v2_2x.jp"},{"id":"XD001XW02OJD","k":"dress","c":"чёрный","p":0,"t":"Платье Milnali","price":6303,"m":"M/P/MP002XW0WDG5_30516923_1_v2_2x.jp"},{"id":"XD001XW031EU","k":"dress","c":"молочный","p":0,"t":"Платье Milnali","price":3713,"m":"X/D/XD001XW031EU_29475441_1_v3_2x.jp"},{"id":"XD001XW028UI","k":"dress","c":"коричневый","p":0,"t":"Платье Milnali","price":7036,"m":"M/P/MP002XW0UYGU_29670097_1_v2_2x.jp"},{"id":"MP002XW1MA0K","k":"dress","c":"чёрный","p":0,"t":"Платье Viktoria Fleur","price":3200,"m":"M/P/MP002XW1MA0K_36286971_1_v1_2x.jp"},{"id":"MP002XW1M9J0","k":"dress","c":"бордовый","p":0,"t":"Платье Terranova","price":1719,"m":"M/P/MP002XW1M9J0_34162314_1_v3_2x.jp"},{"id":"MP002XW1DFOP","k":"dress","c":"синий","p":0,"t":"Платье PlayToday","price":2178,"m":"M/P/MP002XW1DFOP_33277664_1_v1_2x.jp"},{"id":"MP002XW1DFOR","k":"dress","c":"чёрный","p":1,"t":"Платье PlayToday","price":2178,"m":"M/P/MP002XW1DFOR_32673832_1_v1_2x.jp"},{"id":"MP002XW1DFOZ","k":"dress","c":"чёрный","p":1,"t":"Платье PlayToday","price":1960,"m":"M/P/MP002XW1DFOZ_32773795_1_v1_2x.jp"},{"id":"MP002XW1DFYY","k":"dress","c":"чёрный","p":0,"t":"Платье Onemora","price":4990,"m":"M/P/MP002XW1DFYY_31412432_1_v4_2x.jp"},{"id":"MP002XW1DFDR","k":"dress","c":"коричневый","p":0,"t":"Платье Onemora","price":5990,"m":"M/P/MP002XW1DFDR_31408698_1_v2.jp"},{"id":"MP002XW1DFCE","k":"dress","c":"чёрный","p":0,"t":"Платье Onemora","price":6990,"m":"M/P/MP002XW1DFCE_31408385_1_v4_2x.jp"},{"id":"MP002XW1Q3SE","k":"dress","c":"синий","p":0,"t":"Платье Alina Komrakova","price":7070,"m":"M/P/MP002XW1Q3SE_40198686_1_v2_2x.jp"},{"id":"MP002XW1Q3AZ","k":"dress","c":"сиреневый","p":0,"t":"Платье Fors","price":7245,"m":"M/P/MP002XW1Q3AZ_39886376_1_v1_2x.jp"},{"id":"MP002XW1Q3AY","k":"dress","c":"зелёный","p":0,"t":"Платье Emberens","price":2599,"m":"M/P/MP002XW1Q3AY_40314831_1_v1_2x.jp"},{"id":"MP002XW1EL08","k":"dress","c":"чёрный","p":0,"t":"Платье Auranna","price":8978,"m":"M/P/MP002XW1EL08_32980456_1_v1_2x.jp"},{"id":"MP002XW0OFQV","k":"dress","c":"чёрный","p":1,"t":"Платье Belucci","price":2536,"m":"M/P/MP002XW0OFQV_20795490_1_v1_2x.jp"},{"id":"MP002XW0OOA0","k":"dress","c":"чёрный","p":0,"t":"Платье Lola Orro","price":3264,"m":"M/P/MP002XW0OOA0_22019940_1_v3_2x.jp"},{"id":"MP002XW1E1A5","k":"dress","c":"чёрный","p":0,"t":"Платье Wow Melony","price":3890,"m":"M/P/MP002XW1E1A5_31761103_1_v2.jp"},{"id":"MP002XW0KNUO","k":"dress","c":"серый","p":0,"t":"Платье To Be One","price":1999,"m":"M/P/MP002XW0KNUO_18223797_1_v1_2x.jp"},{"id":"MP002XW0L3I1","k":"dress","c":"синий","p":0,"t":"Платье La selva","price":6700,"m":"M/P/MP002XW0L3I1_18346908_1_v6_2x.jp"},{"id":"MP002XW1DDCW","k":"coat","c":"бежевый","p":0,"t":"Пальто двубортное Снежная Королева","price":6740,"m":"M/P/MP002XW1DDCW_31792535_1_v1_2x.jp"},{"id":"MP002XW1D8SO","k":"coat","c":"коричневый","p":0,"t":"Куртка кожаная Снежная Королева","price":8540,"m":"M/P/MP002XW1D8SO_31799991_1_v1_2x.jp"},{"id":"MP002XW1DDBV","k":"coat","c":"бежевый","p":0,"t":"Пальто двубортное Снежная Королева","price":11240,"m":"M/P/MP002XW1DDBV_31796005_1_v1_2x.jp"},{"id":"MP002XW1DAWN","k":"coat","c":"серый","p":0,"t":"Куртка стеганая Снежная Королева","price":3230,"m":"M/P/MP002XW1DAWN_31802071_1_v1_2x.jp"},{"id":"MP002XW1DDKP","k":"coat","c":"серый","p":0,"t":"Пальто-рубашка Снежная Королева","price":6290,"m":"M/P/MP002XW1DDKP_31788843_1_v1_2x.jp"},{"id":"MP002XW1DDK9","k":"coat","c":"серый","p":0,"t":"Пальто однобортное Снежная Королева","price":5840,"m":"M/P/MP002XW1DDK9_31792555_1_v1_2x.jp"},{"id":"MP002XW1DDKO","k":"coat","c":"серый","p":0,"t":"Пальто двубортное Снежная Королева","price":8090,"m":"M/P/MP002XW1DDKO_31784187_1_v1_2x.jp"},{"id":"MP002XW1DDJ5","k":"coat","c":"чёрный","p":0,"t":"Пальто однобортное Снежная Королева","price":9440,"m":"M/P/MP002XW1DDJ5_31788828_1_v1_2x.jp"},{"id":"MP002XW1DDK7","k":"coat","c":"молочный","p":0,"t":"Пальто двубортное Снежная Королева","price":7420,"m":"M/P/MP002XW1DDK7_31792550_1_v1_2x.jp"},{"id":"MP002XW1DDD0","k":"coat","c":"серый","p":0,"t":"Пальто двубортное Снежная Королева","price":8990,"m":"M/P/MP002XW1DDD0_31784162_1_v1_2x.jp"},{"id":"MP002XW1N6HH","k":"coat","c":"серый","p":0,"t":"Куртка утепленная Снежная Королева","price":8588,"m":"M/P/MP002XW1N6HH_39023933_1_v1_2x.jp"},{"id":"MP002XW1N6HD","k":"coat","c":"коричневый","p":0,"t":"Куртка утепленная Снежная Королева","price":7092,"m":"M/P/MP002XW1N6HD_38540988_1_v1_2x.jp"},{"id":"MP002XW1N6H5","k":"coat","c":"серый","p":0,"t":"Куртка утепленная Снежная Королева","price":12310,"m":"M/P/MP002XW1N6H5_38745407_1_v1_2x.jp"},{"id":"MP002XW1N6GY","k":"coat","c":"коричневый","p":0,"t":"Куртка утепленная Снежная Королева","price":10832,"m":"M/P/MP002XW1N6GY_38750613_1_v1_2x.jp"},{"id":"MP002XW0NFZO","k":"coat","c":"голубой","p":0,"t":"Куртка утепленная Side By Side","price":15590,"m":"M/P/MP002XW0NFZO_28987456_1_v3_2x.jp"},{"id":"MP002XW0NFRC","k":"coat","c":"коричневый","p":0,"t":"Куртка-рубашка Ja&Vi","price":10500,"m":"M/P/MP002XW0NFRC_28965151_1_v2.jp"},{"id":"MP002XW0NFZW","k":"coat","c":"розовый","p":0,"t":"Куртка стеганая Side By Side","price":10890,"m":"M/P/MP002XW0NFZW_28983399_1_v3_2x.jp"},{"id":"MP002XW0NFRH","k":"coat","c":"синий","p":0,"t":"Куртка-рубашка Ja&Vi","price":10200,"m":"M/P/MP002XW0NFRH_28965164_1_v2.jp"},{"id":"MP002XW1N4JP","k":"coat","c":"серый","p":0,"t":"Куртка утепленная Снежная Королева","price":12990,"m":"M/P/MP002XW1N4JP_38750524_1_v1_2x.jp"},{"id":"MP002XW1N42H","k":"coat","c":"серый","p":0,"t":"Пуховик Снежная Королева","price":13420,"m":"M/P/MP002XW1N42H_38556255_1_v1_2x.jp"},{"id":"MP002XW1N4D7","k":"coat","c":"синий","p":0,"t":"Куртка утепленная Снежная Королева","price":13754,"m":"M/P/MP002XW1N4D7_38519972_1_v1_2x.jp"},{"id":"MP002XW1BB0R","k":"coat","c":"молочный","p":0,"t":"Парка High Experience","price":9750,"m":"M/P/MP002XW1BB0R_26764269_1_v2_2x.jp"},{"id":"MP002XW1BB0U","k":"coat","c":"голубой","p":0,"t":"Парка High Experience","price":10335,"m":"M/P/MP002XW1BB0U_26764210_1_v2_2x.jp"},{"id":"MP002XW1BBP2","k":"coat","c":"голубой","p":0,"t":"Куртка утепленная High Experience","price":8450,"m":"M/P/MP002XW1BBP2_26767034_1_v4_2x.jp"},{"id":"MP002XW1NEJL","k":"coat","c":"коричневый","p":0,"t":"Пуховик Savage","price":5499,"m":"M/P/MP002XW1NEJL_36570957_1_v2_2x.jp"},{"id":"MP002XW1NEJ3","k":"coat","c":"чёрный","p":0,"t":"Куртка утепленная Savage","price":7919,"m":"M/P/MP002XW1NEJ3_36570872_1_v2_2x.jp"},{"id":"MP002XW1NEI4","k":"coat","c":"молочный","p":0,"t":"Пуховик Savage","price":8999,"m":"M/P/MP002XW1NEI4_36570613_1_v2_2x.jp"},{"id":"MP002XW1DD8M","k":"coat","c":"серый","p":0,"t":"Пальто двубортное Снежная Королева","price":7640,"m":"M/P/MP002XW1DD8M_31784157_1_v1_2x.jp"},{"id":"MP002XW1DD8I","k":"coat","c":"чёрный","p":0,"t":"Полупальто Снежная Королева","price":6740,"m":"M/P/MP002XW1DD8I_31792525_1_v1_2x.jp"},{"id":"MP002XW1K2VT","k":"coat","c":"коричневый","p":0,"t":"Пуховик Снежная Королева","price":6790,"m":"M/P/MP002XW1K2VT_29541933_1_v2.jp"},{"id":"MP002XW0UIOU","k":"coat","c":"коричневый","p":0,"t":"Пуховик Vittoria Vicci","price":11557,"m":"M/P/MP002XW0UIOU_29464842_1_v2_2x.jp"},{"id":"MP002XW1QSIG","k":"coat","c":"серый","p":0,"t":"Дубленка Malinardi","price":13800,"m":"M/P/MP002XW1QSIG_40848151_1_v4_2x.jp"},{"id":"MP002XW1R3MC","k":"coat","c":"чёрный","p":0,"t":"Пуховик Malinardi","price":15000,"m":"M/P/MP002XW1R3MC_42035496_1_v2_2x.jp"},{"id":"MP002XW1QV4U","k":"coat","c":"чёрный","p":0,"t":"Куртка утепленная Malinardi","price":14700,"m":"M/P/MP002XW1QV4U_41445167_1_v4_2x.jp"},{"id":"MP002XW1NOVA","k":"coat","c":"чёрный","p":0,"t":"Пуховик Calliope","price":4399,"m":"M/P/MP002XW1NOVA_37475903_1_v3_2x.jp"},{"id":"MP002XW1NP70","k":"coat","c":"бежевый","p":0,"t":"Пальто двубортное Business Line","price":13150,"m":"M/P/MP002XW1NP70_37907789_1_v3_2x.jp"},{"id":"MP002XW1NOXK","k":"coat","c":"красный","p":0,"t":"Куртка стеганая AB Collection","price":5250,"m":"M/P/MP002XW1NOXK_37158772_1_v2_2x.jp"},{"id":"MP002XW0Q4KI","k":"coat","c":"бордовый","p":0,"t":"Куртка утепленная Vamponi","price":4340,"m":"M/P/MP002XW0Q4KI_22645126_1_v2.jpe"},{"id":"MP002XW0KN1U","k":"coat","c":"чёрный","p":0,"t":"Пальто-халат To Be One","price":9599,"m":"M/P/MP002XW0KN1U_18230990_1_v1_2x.jp"},{"id":"MP002XW0KN21","k":"coat","c":"голубой","p":0,"t":"Куртка-рубашка To Be One","price":4499,"m":"M/P/MP002XW0KN21_18229559_1_v1_2x.jp"},{"id":"MP002XW1R6BZ","k":"coat","c":"бежевый","p":1,"t":"Шуба Makova","price":14485,"m":"M/P/MP002XW1R6BZ_42195435_1_v2_2x.jp"},{"id":"MP002XW1R4GN","k":"coat","c":"чёрный","p":0,"t":"Куртка из искусственной кожи Maison David","price":5503,"m":"X/D/XD001XW05NCB_36641089_1_v2_2x.jp"},{"id":"MP002XW1QGXW","k":"coat","c":"бежевый","p":0,"t":"Куртка утепленная Телодвижения","price":8722,"m":"M/P/MP002XW1QGXW_40148386_1_v4_2x.jp"},{"id":"MP002XW1QGY8","k":"coat","c":"серый","p":0,"t":"Куртка-пальто Trends Brands","price":10194,"m":"M/P/MP002XW1QGY8_40120043_1_v2_2x.jp"},{"id":"XD001XW04NZ9","k":"coat","c":"коричневый","p":0,"t":"Куртка кожаная Maison David","price":10132,"m":"X/D/XD001XW04NZ9_33275692_1_v2_2x.jp"},{"id":"MP002XW1Q3BV","k":"coat","c":"зелёный","p":0,"t":"Куртка утепленная Olso","price":3550,"m":"M/P/MP002XW1Q3BV_39781591_1_v5_2x.jp"},{"id":"MP002XW1O1ZS","k":"coat","c":"серый","p":0,"t":"Куртка утепленная Isibris","price":8353,"m":"M/P/MP002XW1O1ZS_37733375_1_v3_2x.jp"},{"id":"MP002XW1O1WX","k":"coat","c":"чёрный","p":0,"t":"Куртка утепленная Love Republic","price":7887,"m":"M/P/MP002XW1O1WX_38169765_1_v2.jp"},{"id":"MP002XW1O1UW","k":"coat","c":"коричневый","p":0,"t":"Пальто однобортное Conso","price":11495,"m":"M/P/MP002XW1O1UW_37732143_1_v2.jp"},{"id":"MP002XW1EKE5","k":"coat","c":"коричневый","p":0,"t":"Пуховик Winterra","price":9220,"m":"M/P/MP002XW1EKE5_35407881_1_v2_2x.jp"},{"id":"MP002XW1NL6J","k":"coat","c":"коричневый","p":0,"t":"Куртка из искусственной кожи Fu Gui Lin","price":11899,"m":"M/P/MP002XW1NL6J_37762386_1_v1_2x.jp"},{"id":"MP002XW1NL9G","k":"coat","c":"коричневый","p":0,"t":"Пуховик Fu Gui Lin","price":17639,"m":"M/P/MP002XW1NL9G_37867107_1_v1_2x.jp"},{"id":"MP002XW1Q7M8","k":"coat","c":"синий","p":1,"t":"Пальто двубортное Vestiri","price":8563,"m":"M/P/MP002XW1Q7M8_39854607_1_v3_2x.jp"},{"id":"MP002XW1E1JE","k":"coat","c":"чёрный","p":0,"t":"Куртка из искусственной кожи Olso","price":9200,"m":"M/P/MP002XW1E1JE_31959048_1_v3_2x.jp"},{"id":"MP002XW1E0ZK","k":"coat","c":"синий","p":0,"t":"Пальто-пиджак Fancy Code","price":7366,"m":"M/P/MP002XW1E0ZK_32599462_1_v2_2x.jp"},{"id":"MP002XW1QGPF","k":"coat","c":"голубой","p":0,"t":"Куртка-пальто Trends Brands","price":9594,"m":"M/P/MP002XW1QGPF_40292785_1_v1_2x.jp"},{"id":"MP002XW1PZON","k":"coat","c":"хаки","p":0,"t":"Дубленка Mayberry","price":6900,"m":"M/P/MP002XW1PZON_42454465_1_v3_2x.jp"},{"id":"MP002XW1PZOK","k":"coat","c":"бежевый","p":0,"t":"Дубленка Mayberry","price":6900,"m":"M/P/MP002XW1PZOK_42454515_1_v3_2x.jp"}]},ITEMS=DATA.items;
+const VK=!!DATA.vk; /* версия для VK: в данных нет ни партнёрских ссылок, ни маркировки — только сборка образа */
+for(const i of ITEMS){i.img=DATA.mp+i.m+DATA.ms;i.url=VK?'':DATA.up+i.u+DATA.us;i.legal=VK?'':DATA.legal[i.l]}
+const NAMES={coat:'Верхняя одежда',dress:'Платья',top:'Верх',bottom:'Брюки и джинсы',skirt:'Юбки',layer:'Жакеты и кардиганы',shoes:'Обувь',bag:'Сумки'};
+const SLOT={coat:'верхняя одежда',dress:'платье',top:'верх',bottom:'низ',layer:'жакет',shoes:'обувь',bag:'сумка'};
+const WITHOUT={coat:'верхней одежды',dress:'платья',top:'верха',bottom:'низа',layer:'жакета',shoes:'обуви',bag:'сумки'};
+const HEX={'белый':'#fff','молочный':'#f1ead9','бежевый':'#d5bd9b','коричневый':'#6e4a32','чёрный':'#1c1c1c','серый':'#9a9a9a','синий':'#1f3563','деним':'#5b7ba6','голубой':'#a9cbe8','зелёный':'#4c7a4a','хаки':'#827c4f','жёлтый':'#ecd35a','горчичный':'#c39a2b','оранжевый':'#c96a35','красный':'#c0392b','бордовый':'#6d1f2e','розовый':'#e9a9b8','сиреневый':'#b7a2d0'};
+const NEUTRAL=['белый','чёрный','серый','бежевый','молочный','синий','деним'];
+const FRIENDS={'бордовый':['розовый'],'коричневый':['горчичный','оранжевый','хаки'],'розовый':['красный','бордовый'],'голубой':['синий','деним'],'зелёный':['хаки']};
+const BYID=new Map(ITEMS.map(i=>[i.id,i]));
+let tab='coat',anchor=null,shift={},fixed={},off=new Set(),budget=0,color='',limit=18,salt='',current=[],own=false,order=0;
+const $=id=>document.getElementById(id);
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function btn(cls,text,fn){const b=el('button',cls,text);b.type='button';b.onclick=fn;return b}
+const wide=()=>matchMedia('(min-width:960px)').matches;
+const rub=n=>n.toLocaleString('ru')+' ₽';
+function pair(a,b){
+  let s;
+  if(a.c===b.c)s=3;
+  else if(NEUTRAL.includes(a.c)&&NEUTRAL.includes(b.c))s=2;
+  else if(NEUTRAL.includes(a.c)||NEUTRAL.includes(b.c))s=2.5;
+  else if((FRIENDS[a.c]||[]).includes(b.c)||(FRIENDS[b.c]||[]).includes(a.c))s=2;
+  else s=-5;
+  if(a.p&&b.p)s-=6;
+  if(a.c==='чёрный'&&b.c==='коричневый'||b.c==='чёрный'&&a.c==='коричневый')s-=3;
+  return s;
+}
+/* какого места в образе касается вещь: юбка стоит на месте низа */
+const slotOf=i=>i.k==='skirt'?'bottom':i.k;
+function slots(k){
+  const own=k==='skirt'?'bottom':k;
+  const all=own==='dress'?['layer','shoes','bag','coat']:['top','bottom','layer','shoes','bag','coat'];
+  return all.filter(x=>x!==own);
+}
+/* с перемешиванием в конце: номера вещей отличаются парой последних букв, и без него порядок выбора почти не менялся — образы повторялись */
+function hash(t){let h=0;for(const c of t)h=(h*31+c.charCodeAt(0))>>>0;h^=h>>>16;h=Math.imul(h,0x85ebca6b);h^=h>>>13;h=Math.imul(h,0xc2b2ae35);return(h^h>>>16)>>>0}
+/* что не носят вместе, какого бы цвета ни было (отзыв друга: лонгслив под кардиган с длинной юбкой).
+   Жакет и жилет — только поверх тонкого: футболка, топ, блуза, рубашка; водолазка — без кардигана.
+   С длинной юбкой не берём лонгслив и кардиган. Тёплый жилет не надевают под верхнюю одежду.
+   Короткая юбка и спортивная вещь помечаются при разметке (tags.json: «m», «s»). */
+const is=(i,re)=>re.test(i.t);
+const has=(i,f)=>(i.f||'').includes(f);
+const longSkirt=i=>i.k==='skirt'&&!has(i,'m')&&!is(i,/мини/i);
+const warmVest=i=>is(i,/^Жилет (утепл|мехов)/);
+const THICK=/^(Джемпер|Свитер|Пуловер|Свитшот|Худи|Толстовка|Лонгслив)/,SUIT=/^(Жакет|Пиджак)/,LIGHT=/^(Туфли|Лоферы|Балетки|Кеды)/;
+const sporty=i=>has(i,'s')||is(i,/^(Худи|Свитшот|Толстовка)/);
+const warmCoat=i=>i.k==='coat'&&is(i,/^(Пуховик|Шуба|Дубл[её]нка)|утепл|зимн|мехов/i);
+function clash1(a,b){
+  if(b.k==='layer'&&a.k==='top'){
+    if(is(a,THICK))return true;
+    if(is(a,/^Водолазка/)&&is(b,/^Кардиган/))return true;
+  }
+  if(longSkirt(a)&&(is(b,/^Лонгслив/)||is(b,/^Кардиган/)))return true;
+  if(a.k==='coat'&&b.k==='layer'&&(warmVest(b)||is(b,SUIT)&&is(a,/^(Куртка(?!-пальто)|Парка|Бомбер|Пуховик|Шуба|Дубл[её]нка)/)))return true;
+  /* спортивное — не с пиджаком, туфлями, клатчем и нарядным платьем */
+  if(sporty(a)&&(is(b,SUIT)||is(b,/^(Туфли|Клатч)/)||b.k==='dress'&&!sporty(b)&&a.k!=='shoes'))return true;
+  /* лёгкая обувь и топ на бретелях — не под пуховик и шубу; угги и дутики — не к пиджаку и клатчу */
+  if(warmCoat(a)&&(is(b,LIGHT)||is(b,/^(Топ|Майка)/)))return true;
+  if(is(a,/^(Угги|Дутики)/)&&(is(b,SUIT)||is(b,/^Клатч/)))return true;
+  /* высокие сапоги носят с юбкой или платьем, а не с брюками */
+  return is(a,/^Сапоги/)&&b.k==='bottom';
+}
+const clash=(a,b)=>clash1(a,b)||clash1(b,a);
+/* все подходящие вещи слота к уже выбранным */
+function matches(slot,look){
+  return ITEMS.filter(i=>slotOf(i)===slot&&!look.some(x=>clash(x,i)))
+    .map(i=>({i,s:Math.min(...look.map(x=>pair(x,i)))*3+look.reduce((n,x)=>n+pair(x,i),0)/look.length}))
+    .filter(x=>x.s>0).sort((a,b)=>b.s-a.s||hash(salt+anchor.id+a.i.id)-hash(salt+anchor.id+b.i.id));
+}
+const EXTRA=['layer','coat','bag'],total=l=>l.reduce((n,x)=>n+x.item.price,0);
+/* самая дешёвая подходящая вещь слота — сколько отложить из бюджета */
+function cheapest(slot){const v=matches(slot,[anchor]).map(x=>x.i.price);return v.length?Math.min(...v):0}
+/* самый дешёвый набор обязательных вещей (верх, низ, обувь) к вещи: с чего начинается цена образа */
+const CHEAP=new Map();
+function cheapLook(a){
+  if(CHEAP.has(a.id))return CHEAP.get(a.id);
+  const need=slots(a.k).filter(s=>!EXTRA.includes(s));
+  let best=[],bestSum=1e9;
+  (function go(n,look,sum){
+    if(sum>=bestSum)return;
+    if(n===need.length){best=look.slice(1);bestSum=sum;return}
+    const m=matches(need[n],look).map(x=>x.i).sort((x,y)=>x.price-y.price);
+    if(!m.length)return go(n+1,look,sum);
+    for(const i of m){if(sum+i.price>=bestSum)break;go(n+1,[...look,i],sum+i.price)}
+  })(0,[a],a.price);
+  const r={items:best,sum:bestSum};CHEAP.set(a.id,r);return r;
+}
+const minLook=i=>cheapLook(i).sum;
+function build(force){
+  const look=[anchor],out=[{slot:slotOf(anchor),item:anchor,anchor:true}];
+  let left=budget?budget-anchor.price:1e9;
+  const plan=slots(anchor.k).filter(s=>!off.has(s));
+  for(const [n,slot] of plan.entries()){
+    let item=BYID.get(fixed[slot])||force&&force[slot],all=item?[]:matches(slot,look);
+    if(!item){
+      if(slot==='layer'&&plan.includes('coat'))all=all.filter(x=>!warmVest(x.i));
+      if(slot==='layer'&&look.some(x=>x.p))continue;
+      if(!all.length)continue;
+      /* жакет и верхнюю одежду берём, только если после них хватает на остальное */
+      const extra=slot==='layer'||slot==='coat'||slot==='bag';
+      const must=plan.slice(n+1).filter(x=>!EXTRA.includes(x)).reduce((t,x)=>t+(fixed[x]?BYID.get(fixed[x]).price:force&&force[x]?force[x].price:cheapest(x)),0);
+        /* под верхнюю одежду откладываем, только если она вообще влезает */
+        const coatMin=slot!=='coat'&&plan.includes('coat')?cheapest('coat'):0;
+        const rest=coatMin&&must+coatMin+cheapest(slot)<=left?must+coatMin:must;
+      if(budget){
+        let fit=all.filter(x=>x.i.price<=left-rest);
+        if(!fit.length){if(extra)continue;fit=[all.reduce((a,b)=>b.i.price<a.i.price?b:a)]}
+        all=fit.sort((a,b)=>b.s-a.s);
+      }
+      /* все достаточно хорошие варианты, в своём порядке для каждой первой вещи — образы не повторяются */
+      const pool=all.filter(x=>x.s>=all[0].s-3).sort((a,b)=>hash(salt+anchor.id+a.i.id)-hash(salt+anchor.id+b.i.id));
+      item=pool[(shift[slot]||0)%pool.length].i;
+    }
+    left-=item.price;look.push(item);out.push({slot,item});
+  }
+  /* не влезли в бюджет — пробуем самый дешёвый набор верх-низ-обувь и добираем остальное на сдачу */
+  if(budget&&!force&&total(out)>budget&&!plan.some(s=>fixed[s])){
+    const alt=build(Object.fromEntries(cheapLook(anchor).items.map(i=>[slotOf(i),i])));
+    if(total(alt)<total(out))return alt;
+  }
+  return out;
+}
+function card(item){
+  const c=el('div','card'),img=pic(item);img.loading='lazy';c.append(img);
+  const inf=el('div','info');const pr=el('div','price',rub(item.price));pr.append(el('span','col',item.c));inf.append(el('div','name',item.t),pr);c.append(inf);
+  return c;
+}
+function pic(item){const img=el('img');img.width=389;img.height=562;img.alt=item.t+', '+item.c;img.referrerPolicy='no-referrer';img.draggable=false;img.src=item.img;return img}
+const many=(n,a,b,c)=>n+' '+(n%10===1&&n%100!==11?a:n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?b:c);
+let sel=null,seen=new Set(),toastT;
+try{seen=new Set(JSON.parse(sessionStorage.seen||'[]'))}catch(e){}
+function toast(t){document.querySelector('.toast')?.remove();const d=el('div','toast',t);document.body.append(d);clearTimeout(toastT);toastT=setTimeout(()=>d.remove(),2600)}
+const layout=()=>anchor.k==='dress'?['dress','coat','layer','shoes','bag']:['top','bottom','coat','layer','shoes','bag'];
+const inLook=slot=>current.find(x=>x.slot===slot);
+/* чем можно заменить вещь места, не трогая остальные: сначала то, что влезает в бюджет */
+function options(slot){
+  const rest=current.filter(x=>x.slot!==slot);
+  /* верх, низ и платье важнее жакета: он не должен сужать их выбор */
+  const others=rest.filter(x=>slot==='layer'||x.slot!=='layer'||x.anchor).map(x=>x.item);
+  const all=others.length?matches(slot,others).map(x=>x.i):ITEMS.filter(i=>slotOf(i)===slot);
+  const left=budget?budget-rest.reduce((n,x)=>n+x.item.price,0):1e9;
+  const fit=all.filter(i=>i.price<=left);
+  return {list:fit.concat(all.filter(i=>i.price>left)),fit:fit.length};
+}
+/* поставить вещь на место; всё остальное в образе закрепляется */
+function setItem(slot,item,dir){
+  for(const x of current)fixed[x.slot]=x.item.id;
+  if(slot===slotOf(anchor)){anchor=item;own=true}else fixed[slot]=item.id;
+  delete fixed[slotOf(anchor)];off.delete(slot);
+  for(const [k,id] of Object.entries(fixed))if(k!==slot&&clash(item,BYID.get(id)))delete fixed[k];
+  showLook({slot,dir});
+}
+function flip(slot,dir){
+  const cur=inLook(slot);if(!cur)return;
+  const o=options(slot),list=o.fit>1?o.list.slice(0,o.fit):o.list;
+  if(list.length<2&&(!list.length||list[0].id===cur.item.id)){toast('Другой подходящей вещи к этому образу нет');return}
+  const n=list.findIndex(i=>i.id===cur.item.id);
+  setItem(slot,list[((n<0&&dir<0?0:n)+dir+list.length)%list.length],dir);
+  if($('hint')){$('hint').hidden=true;try{localStorage.hint=1}catch(e){}}
+}
+function addSlot(slot){
+  for(const x of current)fixed[x.slot]=x.item.id;delete fixed[slotOf(anchor)];
+  off.delete(slot);
+  const o=options(slot);
+  if(!o.list.length){off.add(slot);toast('Не нашлось: '+SLOT[slot]+' к этим вещам');return}
+  fixed[slot]=o.list[0].id;showLook({slot});
+  if(!o.fit)toast('В бюджет не влезает — показали самое дешёвое подходящее');
+}
+function removeSlot(slot){for(const x of current)fixed[x.slot]=x.item.id;delete fixed[slotOf(anchor)];off.add(slot);delete fixed[slot];closeSheet();showLook()}
+function tile(slot,item){
+  const t=el('div','tile');t.dataset.slot=slot;t.dataset.id=item.id;t.style.gridArea=slot;t.setAttribute('role','button');t.tabIndex=0;
+  t.setAttribute('aria-label',item.t+', '+item.c+', '+rub(item.price));
+  const f=btn('flip','↻',()=>{});f.setAttribute('aria-label','Другой вариант: '+SLOT[slot]);f.tabIndex=-1;
+  t.append(pic(item),el('div','tag',rub(item.price)),f);
+  let x0=null,y0,moved=false;
+  t.addEventListener('pointerdown',e=>{x0=e.clientX;y0=e.clientY;moved=false});
+  t.addEventListener('pointerup',e=>{if(x0==null)return;const dx=e.clientX-x0,dy=e.clientY-y0;x0=null;if(Math.abs(dx)>28&&Math.abs(dx)>Math.abs(dy)*1.3){moved=true;flip(slot,dx<0?1:-1)}});
+  t.addEventListener('pointercancel',()=>{x0=null});
+  t.addEventListener('click',e=>{if(moved){moved=false;return}if(e.target.closest('.flip'))flip(slot,1);else openSheet(slot)});
+  t.addEventListener('keydown',e=>{if(e.key==='Enter')openSheet(slot);if(e.key==='ArrowRight')flip(slot,1);if(e.key==='ArrowLeft')flip(slot,-1)});
+  return t;
+}
+function showLook(ch){
+  current=build();
+  const box=$('look'),old=new Map([...box.children].map(t=>[t.dataset.slot+t.dataset.id,t]));
+  let sum=0;for(const x of current)sum+=x.item.price;
+  const miss=[];
+  box.className='board'+(anchor.k==='dress'?' d':'');
+  box.replaceChildren(...layout().map(slot=>{
+    const x=inLook(slot);
+    if(!x){
+      const fits=matches(slot,current.map(y=>y.item)).length,out=!off.has(slot)&&fits;if(out)miss.push(SLOT[slot]);
+      const e=el('div','tile empty',fits?'+ '+SLOT[slot]+(out&&budget?' (сверх бюджета)':''):'к этим вещам — без '+WITHOUT[slot]);e.dataset.slot=slot;e.style.gridArea=slot;e.setAttribute('role','button');e.tabIndex=0;e.onclick=()=>addSlot(slot);return e;
+    }
+    let t=old.get(slot+x.item.id);
+    if(!t){t=tile(slot,x.item);t.classList.add(!ch?'nf':ch.slot!==slot?'nf':ch.dir<0?'nr':ch.dir>0?'nl':'nf')}else t.classList.remove('nf','nl','nr');
+    t.classList.toggle('sel',sel===slot);
+    return t;
+  }));
+  $('total').textContent=rub(sum);
+  $('note').textContent=budget&&sum>budget?'выше бюджета: дешевле с этими вещами не собрать':many(current.length,'вещь','вещи','вещей')+(budget?' · бюджет до '+rub(budget):'');
+  $('looklegal').textContent=[...new Set(current.map(x=>x.item.legal))].join(' · ');
+  history.replaceState(null,'','#'+key());
+  ideas();
+  if(sel){if(ch&&ch.slot&&inLook(ch.slot)){if(ch.slot!==sel)openSheet(ch.slot,true);else fillSheet(false)}else if(inLook(sel))fillSheet(true);else closeSheet()}
+  if(!$('cart').hidden)fillCart();
+  /* следующую вещь каждого места грузим заранее, чтобы листалось без пустых плиток */
+  clearTimeout(showLook.t);showLook.t=setTimeout(()=>{for(const x of current){const l=options(x.slot).list,n=l.findIndex(i=>i.id===x.item.id);for(const d of [1,-1]){const i=l[(n+d+l.length)%l.length];if(i&&i.id!==x.item.id){const p=new Image();p.referrerPolicy='no-referrer';p.src=i.img}}}},350);
+}
+/* сохранённые образы — список в памяти браузера, никуда не отправляется; образ хранится так же, как в ссылке */
+const key=()=>current.map(x=>x.item.id).join('-');
+let saved=[];try{saved=JSON.parse(localStorage.looks||'[]').filter(s=>typeof s==='string')}catch(e){}
+function keep(){try{localStorage.looks=JSON.stringify(saved)}catch(e){}}
+function toggleSave(){
+  const k=key(),n=saved.indexOf(k);
+  if(n>=0)saved.splice(n,1);else{saved=[k,...saved].slice(0,12);toast('Образ сохранён — он в «Моих образах» на этой странице')}
+  keep();ideas();
+}
+/* другие образы с той же первой вещью: та же сборка в другом порядке выбора; пересчёт только при смене вещи, бюджета или убранных мест */
+let varKey='',varList=[];
+function variants(){
+  const k=anchor.id+'|'+budget+'|'+[...off].sort();
+  if(k!==varKey){
+    varKey=k;varList=[];const was=[salt,fixed,shift],got=new Set();
+    for(let n=0;n<10&&varList.length<4;n++){
+      salt='v'+n;fixed={};shift={};const l=build(),id=l.map(x=>x.item.id).join('-');
+      if(l.length>2&&!got.has(id)&&(!budget||total(l)<=budget)){got.add(id);varList.push(l)}
+    }
+    [salt,fixed,shift]=was;
+  }
+  const cur=key();return varList.filter(l=>l.map(x=>x.item.id).join('-')!==cur).slice(0,3);
+}
+/* есть ли у вещи хоть один другой образ (для проверок) */
+function variantsOf(i){const was=[anchor,current];anchor=i;current=[];const n=variants().length;[anchor,current]=was;varKey='';return n>1}
+function mini(items,fn){
+  const m=el('div','mini'),th=el('div','th');m.setAttribute('role','button');m.tabIndex=0;
+  for(const i of items.slice(0,6)){const im=pic(i);im.loading='lazy';th.append(im)}
+  m.append(th,el('b','',rub(items.reduce((n,i)=>n+i.price,0))),el('span','',many(items.length,'вещь','вещи','вещей')));
+  m.setAttribute('aria-label','Образ: '+items.map(i=>i.t).join(', '));
+  m.onclick=fn;m.onkeydown=e=>{if(e.key==='Enter')fn()};return m;
+}
+const toBoard=()=>{if(!wide())$('lookbox').scrollIntoView({behavior:'smooth'})};
+const GONE='Части вещей из этого образа уже нет в продаже — подобрали замену';
+function ideas(){
+  const on=saved.includes(key());
+  $('save').textContent=on?'♥ Сохранён':'♡ Сохранить';$('csave').textContent=on?'♥ Образ сохранён':'♡ Сохранить образ, чтобы вернуться к нему позже';
+  for(const b of [$('save'),$('csave')])b.setAttribute('aria-pressed',on);
+  const v=variants();$('varbox').hidden=!v.length;$('varsub').textContent=anchor.t+', '+anchor.c;
+  $('vars').replaceChildren(...v.map(l=>mini(l.map(x=>x.item),()=>{applyLook(l.map(x=>x.item.id));toBoard()})));
+  const mine=saved.map(s=>[s,s.split('-').map(id=>BYID.get(id)).filter(Boolean)]).filter(x=>x[1].length);
+  $('savedbox').hidden=!mine.length;
+  $('saved').replaceChildren(...mine.map(([s,items])=>{
+    const gone=items.length<s.split('-').length;
+    const m=mini(items,()=>{applyLook(items.map(i=>i.id),gone,true);if(gone)toast(GONE);toBoard()});
+    const d=btn('del','✕',e=>{e.stopPropagation();saved=saved.filter(x=>x!==s);keep();ideas()});d.setAttribute('aria-label','Удалить сохранённый образ');m.append(d);return m}));
+}
+/* карточка вещи снизу: покупка и лента замен; доска остаётся видна */
+function openSheet(slot,quiet){
+  if(!inLook(slot))return;
+  sel=slot;closeCart();$('sheet').hidden=false;$('bar').hidden=true;fillSheet(true);
+  for(const t of $('look').children)t.classList.toggle('sel',t.dataset.slot===slot);
+  document.querySelector('main').style.paddingBottom=($('sheet').offsetHeight+16)+'px';
+  if(!quiet&&!wide()&&$('lookbox').getBoundingClientRect().bottom>innerHeight-$('sheet').offsetHeight)$('lookbox').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function fillSheet(strip){
+  const x=inLook(sel);if(!x)return;const it=x.item;
+  $('sname').textContent=it.t+', '+it.c;
+  if(!VK){$('sbuy').textContent='Купить за '+rub(it.price);$('sbuy').href=it.url;$('sbuy').onclick=()=>mark(it.id)}
+  $('slegal').textContent=it.legal;
+  $('sdel').hidden=!!x.anchor&&current.length<2;
+  if(strip){
+    const o=options(sel),list=o.list.some(i=>i.id===it.id)?o.list:[it,...o.list];
+    $('scount').textContent=list.length>1?'Заменить: '+many(list.length,'вариант','варианта','вариантов'):'Других подходящих вариантов нет';
+    $('alts').replaceChildren(...list.map((i,n)=>{
+      const a=el('div','alt'+(budget&&n>=o.fit&&i.id!==it.id?' far':''));a.dataset.id=i.id;const im=pic(i);im.loading='lazy';a.append(im,document.createTextNode(rub(i.price)));
+      a.onclick=()=>{if(i.id!==inLook(sel)?.item.id)setItem(sel,i,0)};return a}));
+  }
+  for(const a of $('alts').children){const on=a.dataset.id===it.id;a.classList.toggle('on',on);if(on&&a.scrollIntoView)a.scrollIntoView({block:'nearest',inline:'center',behavior:strip?'auto':'smooth'})}
+}
+function closeSheet(){sel=null;$('sheet').hidden=true;$('bar').hidden=false;document.querySelector('main').style.paddingBottom='';for(const t of $('look').children)t.classList.remove('sel')}
+/* список покупки: все вещи образа со ссылками, открытые отмечаются */
+function mark(id){seen.add(id);try{sessionStorage.seen=JSON.stringify([...seen])}catch(e){}if(!$('cart').hidden)setTimeout(fillCart,300)}
+function fillCart(){
+  $('cname').textContent='Ваш образ — '+rub(current.reduce((n,x)=>n+x.item.price,0));
+  $('lines').replaceChildren(...current.map(({item})=>{
+    const l=el('div','line'+(seen.has(item.id)?' seen':'')),d=el('div');
+    d.append(el('div','name',item.t+', '+item.c),el('div','price',rub(item.price)));
+    if(VK){l.append(pic(item),d);return l}
+    const a=el('a','buy',seen.has(item.id)?'Открыто ✓':'Купить');a.href=item.url;a.target='_blank';a.rel='noopener sponsored';a.onclick=()=>mark(item.id);
+    l.append(pic(item),d,a,el('div','legal',item.legal));return l}));
+}
+function openCart(){closeSheet();fillCart();$('cart').hidden=false;$('shade').hidden=false;$('cart').scrollTop=0}
+function closeCart(){$('cart').hidden=true;$('shade').hidden=true}
+function choose(item){own=true;anchor=item;shift={};fixed={};off.delete(slotOf(item));closeSheet();showLook();render();if(!wide())$('lookbox').scrollIntoView({behavior:'smooth'})}
+function random(){
+  salt=String(Math.random());own=false;
+  const from=ITEMS.filter(i=>(i.k==='dress'||i.k==='top'||i.k==='coat'||i.k==='skirt')&&(!budget||i.price<=budget*.4));
+  const list=from.length?from:ITEMS;
+  /* при бюджете берём вещь, с которой образ в него точно собирается */
+  for(let n=0;n<60;n++){anchor=list[Math.floor(Math.random()*list.length)];if(!budget||minLook(anchor)<=budget)break}
+  shift={};fixed={};closeSheet();showLook();render();
+}
+function setBudget(v){
+  budget=v;shift={};fixed={};closeSheet();showLook();
+  if(budget&&!own&&total(current)>budget)random();else render();
+}
+/* поиск: все слова запроса, без окончаний, по названию, цвету и разделу */
+const norm=t=>t.toLowerCase().replace(/ё/g,'е');
+const WORDS={coat:'верхняя одежда',shoes:'обувь',bag:'',dress:'',top:'верх',bottom:'низ',skirt:'',layer:''};
+const HAY=new Map(ITEMS.map(i=>[i.id,norm(i.t+' '+i.c+' '+WORDS[i.k]).split(/[^a-zа-я0-9]+/)]));
+const ALIAS={'кофт':['джемпер','кардиган','водолазк','лонгслив','свитер'],'свитер':['свитер','джемпер'],'кроссы':['кроссовк'],'пиджак':['пиджак','жакет'],'блузк':['блуз']};
+function stem(w){const a=w.replace(/(ый|ий|ой|ая|яя|ое|ее|ые|ие|ую|юю)$/,'');return a!==w&&a.length>=3?a:w.length>=4?w.replace(/[аеиоуыьяю]$/,''):w}
+function search(text){
+  const q=norm(text).split(/[^a-zа-я0-9]+/).filter(Boolean).map(stem);
+  return q.length?ITEMS.filter(i=>q.every(w=>(ALIAS[w]||[w]).some(a=>HAY.get(i.id).some(h=>h.startsWith(a))))):null;
+}
+const MONEY=[[0,'Любой'],[10000,'до 10 000 ₽'],[15000,'до 15 000 ₽'],[25000,'до 25 000 ₽']];
+function render(){
+  $('money').replaceChildren(...MONEY.map(([v,t])=>btn(v===budget?'on':'',t,()=>setBudget(v))));
+  $('tabs').replaceChildren(...Object.keys(NAMES).map(k=>{const b=btn(k===tab?'on':'',NAMES[k],()=>{tab=k;color='';limit=18;render()});b.append(el('span','cnt',ITEMS.filter(i=>i.k===k).length));return b}));
+  const inTab=ITEMS.filter(i=>i.k===tab),have=Object.keys(HEX).filter(c=>inTab.some(i=>i.c===c));
+  $('colors').replaceChildren(btn(order?'on':'',order>0?'Сначала дешёвые':order<0?'Сначала дорогие':'По цене',()=>{order=order>0?-1:order<0?0:1;limit=18;render()}),
+    btn(color?'':'on','все цвета',()=>{color='';limit=18;render()}),...have.map(c=>{const b=btn('dot'+(c===color?' on':''),'',()=>{color=c;limit=18;render()});b.style.background=HEX[c];b.style.setProperty('--c',HEX[c]);b.title=c;b.setAttribute('aria-label',c);return b}));
+  const found=search($('q').value);let list=(found||inTab.filter(i=>!color||i.c===color)).slice();
+  if(order)list.sort((a,b)=>(a.price-b.price)*order);
+  /* при бюджете вещи, с которых образ в него не собрать, уходят в конец и помечаются */
+  const far=i=>budget&&minLook(i)>budget;
+  if(budget)list=list.filter(i=>!far(i)).concat(list.filter(far));
+  $('tabs').hidden=!!found;$('none').hidden=!found||!!found.length;
+  for(const b of $('colors').children)b.hidden=!!found&&b!==$('colors').firstChild;
+  $('grid').replaceChildren(...list.slice(0,limit).map(i=>{const c=card(i);c.classList.add('pick');if(anchor&&anchor.id===i.id)c.classList.add('on');
+    if(far(i)){c.classList.add('far');c.querySelector('.info').append(el('div','from','образ от '+rub(minLook(i))))}
+    c.onclick=()=>choose(i);return c}));
+  $('more').hidden=list.length<=limit;
+}
+$('q').oninput=()=>{limit=18;render()};
+$('q').onkeydown=e=>{if(e.key==='Enter')$('q').blur()};
+$('more').onclick=()=>{limit+=24;render()};
+$('rnd').onclick=random;
+$('save').onclick=$('csave').onclick=toggleSave;
+$('sclose').onclick=closeSheet;
+$('sdel').onclick=()=>{const x=inLook(sel);if(!x)return;if(x.anchor){const n=current.find(y=>!y.anchor);const s=sel;for(const y of current)fixed[y.slot]=y.item.id;anchor=n.item;delete fixed[n.slot];delete fixed[s];off.add(s);closeSheet();showLook();render()}else removeSlot(sel)};
+$('buyall').onclick=openCart;
+$('cclose').onclick=closeCart;$('shade').onclick=closeCart;
+addEventListener('keydown',e=>{if(e.key==='Escape'){closeCart();closeSheet()}});
+try{if(localStorage.hint)$('hint').hidden=true}catch(e){}
+$('share').onclick=async()=>{
+  const url=location.href,b=$('share');
+  if(VK&&window.vkBridge){
+    const app=new URLSearchParams(location.search).get('vk_app_id');
+    if(app)return vkBridge.send('VKWebAppShare',{link:'https://vk.com/app'+app+'#'+key()}).catch(()=>{});
+  }
+  try{
+    if(navigator.share)await navigator.share({title:'Мой образ',url});
+    else{await navigator.clipboard.writeText(url);b.textContent='Ссылка скопирована';setTimeout(()=>b.textContent='Поделиться образом',2500)}
+  }catch(e){if(e.name!=='AbortError')prompt('Скопируйте ссылку на образ',url)}
+};
+/* ссылка на образ: #первая-вторая-…; проданные вещи заменяются подходящими */
+/* поставить образ по списку вещей (ссылка, сохранённый, вариант). gone — каких-то вещей уже нет:
+   тогда пустые места верха, низа и обуви не выключаем, и на них подберётся замена */
+function applyLook(ids,gone,setTab){
+  anchor=BYID.get(ids[0]);own=true;shift={};fixed={};if(setTab)tab=anchor.k;
+  for(const id of ids.slice(1)){const i=BYID.get(id);fixed[slotOf(i)]=id}
+  off=new Set(slots(anchor.k).filter(s=>!(s in fixed)&&(!gone||EXTRA.includes(s))));
+  closeSheet();showLook();render();
+}
+function fromHash(){
+  const raw=location.hash.slice(1).split('-').filter(id=>/^[a-z0-9]{8,}$/i.test(id)),ids=raw.filter(id=>BYID.has(id));
+  if(!ids.length)return raw.length?null:false;
+  if(current.length&&ids.join('-')===key())return true;
+  applyLook(ids,ids.length<raw.length,true);if(ids.length<raw.length)toast(GONE);return true;
+}
+addEventListener('hashchange',fromHash);
+if(VK){
+  if(window.vkBridge)vkBridge.send('VKWebAppInit').catch(()=>{});
+  $('buyall').textContent='Мой образ списком';
+  $('sbuy').style.display='none';$('slegal').hidden=true;$('looklegal').hidden=true;
+}
+{const r=fromHash();if(!r){random();if(r===null)toast('Вещей из этой ссылки уже нет в продаже — вот другой образ')}}
+</script>
+</body>
+</html>
