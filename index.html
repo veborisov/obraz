@@ -77,7 +77,13 @@ button[aria-pressed=true]{color:var(--acctext);border-color:var(--acc);font-weig
 .cnt{font-size:12px;opacity:.6;margin-left:5px}
 .from{font-size:11px;color:var(--mute)}
 .card.far img{opacity:.5}
-#money{gap:4px}
+#money,#occ{gap:4px}#money{padding-bottom:4px}
+#occ button{flex:1 1 auto;font-size:12px;padding:7px 1px}
+@media(min-width:400px){#occ button{font-size:14px}}
+.lbl>span:last-child{flex:none;white-space:nowrap;margin-left:8px}
+.why{margin:8px 0 0;font-size:13px;color:var(--mute);text-align:center}.why:empty{display:none}
+.tile .pin{position:absolute;left:4px;top:4px;width:28px;height:28px;opacity:.9;padding:0;border:0;border-radius:50%;background:#fffffff0;color:#23201d;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px #0003}
+.tile .pin[aria-pressed=true],#spin[aria-pressed=true]{background:var(--acc);color:#fff;opacity:1}
 #money button{flex:1 1 auto;font-size:13px;padding:7px 2px}
 @media(min-width:400px){#money button{font-size:14px}}
 .price{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 6px;margin-top:auto}
@@ -132,19 +138,23 @@ footer{color:var(--mute);font-size:12px;margin-top:24px}
   .bar>div{flex:0 0 255px}
 }
 @media(min-width:960px) and (max-height:690px){.side{position:static}}
+@media(min-width:960px) and (max-height:800px){.board{aspect-ratio:366/280}}
+@media(min-width:960px) and (max-height:740px){.board{aspect-ratio:366/240}}
 </style>
 </head>
 <body>
 <main>
 <div class="side">
-<div class="head"><h1>Собери образ <small class="ver">v5.2</small></h1><button id="theme" type="button"></button></div>
+<div class="head"><h1>Собери образ <small class="ver">v5.3</small></h1><button id="theme" type="button"></button></div>
 <p class="lead">Примеряйте вещи друг к другу и покупайте те, что подошли.</p>
 <div class="tabs" id="money"></div>
+<div class="tabs" id="occ" role="group" aria-label="Повод"></div>
 <section id="lookbox">
   <div class="board" id="look"></div>
   <p class="hint" id="hint">Проведите по вещи ← → — примерится другая. Нажмите — цена, покупка и замены.</p>
   <div class="actions"><button id="rnd">Другой образ</button><button id="save" aria-pressed="false">♡ Сохранить</button><button id="share">Поделиться</button></div>
   <div class="legal" id="looklegal"></div>
+  <p class="why" id="why"></p>
 </section>
 </div>
 <div id="ideas">
@@ -167,7 +177,7 @@ footer{color:var(--mute);font-size:12px;margin-top:24px}
   <div class="shead"><div><div class="name" id="sname"></div><div class="sub">Размеры, наличие и доставка — в магазине</div></div><button class="x" id="sclose" aria-label="Закрыть">✕</button></div>
   <a class="buy" id="sbuy" target="_blank" rel="noopener sponsored"></a>
   <div class="legal" id="slegal"></div>
-  <div class="lbl"><span id="scount"></span><button id="sdel">Убрать</button></div>
+  <div class="lbl"><span id="scount"></span><span><button id="spin" aria-pressed="false">Закрепить</button> <button id="sdel">Убрать</button></span></div>
   <div class="strip" id="alts"></div>
 </div>
 <div class="shade" id="shade" hidden></div>
@@ -213,6 +223,10 @@ const drop=i=>i.d?'−'+rub(i.d)+' с '+i.s:'';
 const BYID=new Map(ITEMS.map(i=>[i.id,i]));
 let tab='coat',anchor=null,shift={},fixed={},off=new Set(),budget=0,color='',limit=18,salt='',current=[],own=false,order=0;
 const $=id=>document.getElementById(id);
+/* повод (0 — любой) и закреплённые вещи: место → номер вещи */
+let mode=0;const pins=new Map();
+const MODES=[[0,'Любой повод'],[1,'на работу'],[2,'каждый день'],[4,'на выход']],MODE_NAME={1:'на работу',2:'на каждый день',4:'на выход'};
+const PIN='<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M15 2l7 7-2.5.8-3.2 3.2.9 4.6-2 2-4.4-4.4L4 22l-2-0 6.8-8.8L4.4 8.8l2-2 4.6.9 3.2-3.2z"/></svg>';
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 function btn(cls,text,fn){const b=el('button',cls,text);b.type='button';b.onclick=fn;return b}
 const wide=()=>matchMedia('(min-width:960px)').matches;
@@ -280,7 +294,7 @@ const clash=(a,b)=>!(a.o&b.o)||clash1(a,b)||clash1(b,a);
 const odd=(a,b)=>clash(a,b)||pair(a,b)<0;
 /* все подходящие вещи слота к уже выбранным */
 function matches(slot,look){
-  return ITEMS.filter(i=>slotOf(i)===slot&&!look.some(x=>clash(x,i)))
+  return ITEMS.filter(i=>slotOf(i)===slot&&(!mode||i.o&mode)&&!look.some(x=>clash(x,i)))
     .map(i=>{let low=9,sum=0;for(const x of look){const n=pair(x,i);sum+=n;if(n<low)low=n}return{i,s:low<0?low:low*3+sum/look.length-palette([...look,i])}})
     .filter(x=>x.s>0).sort((a,b)=>b.s-a.s||hash(salt+anchor.id+a.i.id)-hash(salt+anchor.id+b.i.id));
 }
@@ -401,17 +415,19 @@ function tile(slot,item){
   const t=el('div','tile');t.dataset.slot=slot;t.dataset.id=item.id;t.style.gridArea=slot;t.setAttribute('role','button');t.tabIndex=0;
   t.setAttribute('aria-label',item.t+', '+item.c+', '+rub(item.price));
   const f=btn('flip','↻',()=>{});f.setAttribute('aria-label','Другой вариант: '+SLOT[slot]);f.tabIndex=-1;
-  t.append(pic(item),el('div','tag',rub(item.price)),f);
+  const pn=btn('pin','',()=>{});pn.innerHTML=PIN;pn.tabIndex=-1;
+  t.append(pic(item),el('div','tag',rub(item.price)),f,pn);
   let x0=null,y0,moved=false;
   t.addEventListener('pointerdown',e=>{x0=e.clientX;y0=e.clientY;moved=false});
   t.addEventListener('pointerup',e=>{if(x0==null)return;const dx=e.clientX-x0,dy=e.clientY-y0;x0=null;if(Math.abs(dx)>28&&Math.abs(dx)>Math.abs(dy)*1.3){moved=true;flip(slot,dx<0?1:-1)}});
   t.addEventListener('pointercancel',()=>{x0=null});
-  t.addEventListener('click',e=>{if(moved){moved=false;return}if(e.target.closest('.flip'))flip(slot,1);else openSheet(slot)});
+  t.addEventListener('click',e=>{if(moved){moved=false;return}if(e.target.closest('.flip'))flip(slot,1);else if(e.target.closest('.pin'))togglePin(slot);else openSheet(slot)});
   t.addEventListener('keydown',e=>{if(e.key==='Enter')openSheet(slot);if(e.key==='ArrowRight')flip(slot,1);if(e.key==='ArrowLeft')flip(slot,-1)});
   return t;
 }
 function showLook(ch){
   current=build();
+  for(const [s,id] of pins)if(inLook(s)?.item.id!==id)pins.delete(s);
   const box=$('look'),old=new Map([...box.children].map(t=>[t.dataset.slot+t.dataset.id,t]));
   let sum=0;for(const x of current)sum+=x.item.price;
   const miss=[];
@@ -427,6 +443,7 @@ function showLook(ch){
     t.classList.toggle('sel',sel===slot);
     return t;
   }));
+  showPins();$('why').textContent=why();
   $('total').textContent=rub(sum);
   $('note').textContent=budget&&sum>budget?'выше бюджета: дешевле с этими вещами не собрать':many(current.length,'вещь','вещи','вещей')+(budget?' · бюджет до '+rub(budget):'');
   $('looklegal').textContent=[...new Set(current.map(x=>x.item.legal))].join(' · ');
@@ -436,6 +453,32 @@ function showLook(ch){
   if(!$('cart').hidden)fillCart();
   /* следующую вещь каждого места грузим заранее, чтобы листалось без пустых плиток */
   clearTimeout(showLook.t);showLook.t=setTimeout(()=>{for(const x of current){const l=options(x.slot).list,n=l.findIndex(i=>i.id===x.item.id);for(const d of [1,-1]){const i=l[(n+d+l.length)%l.length];if(i&&i.id!==x.item.id){const p=new Image();p.referrerPolicy='no-referrer';p.src=i.img}}}},350);
+}
+/* закрепить вещь: «Другой образ» оставит её и поменяет остальные */
+function showPins(){
+  for(const t of $('look').children){const p=t.querySelector('.pin');if(!p)continue;const on=pins.has(t.dataset.slot);p.setAttribute('aria-pressed',on);p.setAttribute('aria-label',(on?'Открепить: ':'Закрепить: ')+SLOT[t.dataset.slot])}
+  if(sel){const on=pins.has(sel);$('spin').textContent=on?'Закреплено':'Закрепить';$('spin').setAttribute('aria-pressed',on)}
+}
+function togglePin(slot){
+  const x=inLook(slot);if(!x)return;
+  if(pins.has(slot))pins.delete(slot);else{pins.set(slot,x.item.id);toast(pins.size>1?'Закреплено: '+many(pins.size,'вещь','вещи','вещей'):'Закреплено. «Другой образ» поменяет остальные вещи')}
+  showPins();
+}
+/* одной строкой — почему вещи стоят вместе; только то, что следует из правил подбора */
+function why(){
+  const it=current.map(x=>x.item);
+  if(it.length<3||it.some((a,n)=>it.some((b,m)=>m>n&&odd(a,b))))return'';
+  const cols=[...new Set(it.map(i=>i.c))],base=cols.filter(c=>CALM.includes(c)),acc=cols.filter(c=>!CALM.includes(c));
+  const list=a=>a.length>1?a.slice(0,-1).join(', ')+' и '+a[a.length-1]:a[0];
+  let t=cols.length===1?'всё в одном цвете — '+cols[0]:!acc.length?'спокойные цвета — '+list(base):!base.length?'цвета — '+list(acc):'основа — '+list(base)+', акцент — '+list(acc);
+  if(it.filter(i=>i.p).length===1)t+='; рисунок только на одной вещи';
+  if(mode&&it.every(i=>i.o&mode))t+='; всё подходит '+MODE_NAME[mode];
+  return'Почему сочетается: '+t+'.';
+}
+function setMode(v){
+  mode=v;CHEAP.clear();varKey='';shift={};fixed={};pins.clear();closeSheet();
+  if(mode&&!(anchor.o&mode)){const mine=own;random();if(mine)toast('Прежняя вещь не для этого повода — показали другой образ')}
+  else if(mode&&!own)random();else{showLook();render()}
 }
 /* сохранённые образы — список в памяти браузера, никуда не отправляется; образ хранится так же, как в ссылке */
 const key=()=>current.map(x=>x.item.id).join('-');
@@ -451,7 +494,7 @@ function toggleSave(){
 /* другие образы с той же первой вещью: та же сборка в другом порядке выбора; пересчёт только при смене вещи, бюджета или убранных мест */
 let varKey='',varList=[];
 function variants(){
-  const k=anchor.id+'|'+budget+'|'+[...off].sort();
+  const k=anchor.id+'|'+budget+'|'+mode+'|'+[...off].sort();
   if(k!==varKey){
     varKey=k;varList=[];const was=[salt,fixed,shift],got=new Set();
     for(let n=0;n<10&&varList.length<4;n++){
@@ -495,7 +538,7 @@ function openSheet(slot,quiet){
   if(!quiet&&!wide()&&$('lookbox').getBoundingClientRect().bottom>innerHeight-$('sheet').offsetHeight)$('lookbox').scrollIntoView({behavior:'smooth',block:'start'});
 }
 function fillSheet(strip){
-  const x=inLook(sel);if(!x)return;const it=x.item;
+  const x=inLook(sel);if(!x)return;const it=x.item;showPins();
   $('sname').textContent=it.t+', '+it.c+(it.d?' · подешевело: '+drop(it):'');
   if(!VK){$('sbuy').textContent='Купить за '+rub(it.price);$('sbuy').href=it.url;$('sbuy').onclick=()=>mark(it.id)}
   $('slegal').textContent=it.legal;
@@ -523,11 +566,24 @@ function fillCart(){
 }
 function openCart(){closeSheet();fillCart();$('cart').hidden=false;$('shade').hidden=false;$('cart').scrollTop=0}
 function closeCart(){$('cart').hidden=true;$('shade').hidden=true}
-function choose(item){own=true;anchor=item;shift={};fixed={};off.delete(slotOf(item));closeSheet();showLook();render();if(!wide())$('lookbox').scrollIntoView({behavior:'smooth'})}
+function choose(item){if(mode&&!(item.o&mode)){mode=0;CHEAP.clear();toast('Эта вещь для другого случая — повод сброшен')}pins.clear();own=true;anchor=item;shift={};fixed={};off.delete(slotOf(item));closeSheet();showLook();render();if(!wide())$('lookbox').scrollIntoView({behavior:'smooth'})}
 function random(cap){
+  if(pins.size){ /* закреплённые вещи остаются, меняется остальное */
+    const keep=[...pins.values()].map(id=>BYID.get(id)),was=key();
+    anchor=keep.find(i=>i.id===anchor.id)||keep[0];
+    for(let n=0;n<8;n++){
+      salt=String(Math.random());shift={};fixed={};
+      for(const i of keep)if(i!==anchor)fixed[slotOf(i)]=i.id;
+      if(build().map(x=>x.item.id).join('-')!==was)break;
+    }
+    closeSheet();showLook();render();
+    if(key()===was)toast('К закреплённым вещам другого образа не нашлось');
+    return;
+  }
   salt=String(Math.random());own=false;
-  const from=ITEMS.filter(i=>(i.k==='dress'||i.k==='top'||i.k==='coat'||i.k==='skirt')&&(!budget||i.price<=budget*.4));
-  const list=from.length?from:ITEMS;
+  const fit=i=>!mode||i.o&mode;
+  const from=ITEMS.filter(i=>fit(i)&&(i.k==='dress'||i.k==='top'||i.k==='coat'||i.k==='skirt')&&(!budget||i.price<=budget*.4));
+  const list=from.length?from:ITEMS.filter(fit);
   /* при бюджете берём вещь, с которой образ в него точно собирается */
   /* из нескольких случайных вещей берём ту, с которой образ вышел лучше: меньше спорных пар, цельнее палитра */
   let best=null,top=-1e9;
@@ -556,9 +612,10 @@ function search(text){
 }
 const MONEY=[[0,'Любой'],[10000,'до 10 000 ₽'],[15000,'до 15 000 ₽'],[25000,'до 25 000 ₽']];
 function render(){
+  $('occ').replaceChildren(...MODES.map(([v,t])=>{const b=btn(v===mode?'on':'',t,()=>setMode(v));if(v===mode)b.setAttribute('aria-current','true');return b}));
   $('money').replaceChildren(...MONEY.map(([v,t])=>btn(v===budget?'on':'',t,()=>setBudget(v))));
-  $('tabs').replaceChildren(...Object.keys(NAMES).map(k=>{const b=btn(k===tab?'on':'',NAMES[k],()=>{tab=k;color='';limit=18;render()});b.append(el('span','cnt',ITEMS.filter(i=>i.k===k).length));return b}));
-  const inTab=ITEMS.filter(i=>i.k===tab),have=Object.keys(HEX).filter(c=>inTab.some(i=>i.c===c));
+  $('tabs').replaceChildren(...Object.keys(NAMES).map(k=>{const b=btn(k===tab?'on':'',NAMES[k],()=>{tab=k;color='';limit=18;render()});b.append(el('span','cnt',ITEMS.filter(i=>i.k===k&&(!mode||i.o&mode)).length));return b}));
+  const inTab=ITEMS.filter(i=>i.k===tab&&(!mode||i.o&mode)),have=Object.keys(HEX).filter(c=>inTab.some(i=>i.c===c));
   $('colors').replaceChildren(btn(order?'on':'',order>0?'Сначала дешёвые':order<0?'Сначала дорогие':'По цене',()=>{order=order>0?-1:order<0?0:1;limit=18;render()}),
     btn(color?'':'on','все цвета',()=>{color='';limit=18;render()}),...have.map(c=>{const b=btn('dot'+(c===color?' on':''),'',()=>{color=c;limit=18;render()});b.style.background=HEX[c];b.style.setProperty('--c',HEX[c]);b.title=c;b.setAttribute('aria-label',c);return b}));
   const found=search($('q').value);let list=(found||inTab.filter(i=>!color||i.c===color)).slice();
@@ -580,6 +637,7 @@ $('more').onclick=()=>{limit+=24;render()};
 $('rnd').onclick=()=>random();
 $('save').onclick=$('csave').onclick=toggleSave;
 $('sclose').onclick=closeSheet;
+$('spin').onclick=()=>{if(sel)togglePin(sel)};
 $('sdel').onclick=()=>{const x=inLook(sel);if(!x)return;if(x.anchor){const n=current.find(y=>!y.anchor);const s=sel;for(const y of current)fixed[y.slot]=y.item.id;anchor=n.item;delete fixed[n.slot];delete fixed[s];off.add(s);closeSheet();showLook();render()}else removeSlot(sel)};
 $('buyall').onclick=openCart;
 $('cclose').onclick=closeCart;$('shade').onclick=closeCart;
@@ -600,7 +658,7 @@ $('share').onclick=async()=>{
 /* поставить образ по списку вещей (ссылка, сохранённый, вариант). gone — каких-то вещей уже нет:
    тогда пустые места верха, низа и обуви не выключаем, и на них подберётся замена */
 function applyLook(ids,gone,setTab){
-  anchor=BYID.get(ids[0]);own=true;shift={};fixed={};if(setTab)tab=anchor.k;
+  anchor=BYID.get(ids[0]);own=true;shift={};fixed={};pins.clear();if(mode){mode=0;CHEAP.clear()}if(setTab)tab=anchor.k;
   for(const id of ids.slice(1)){const i=BYID.get(id);fixed[slotOf(i)]=id}
   off=new Set(slots(anchor.k).filter(s=>!(s in fixed)&&(!gone||EXTRA.includes(s))));
   closeSheet();showLook();render();
