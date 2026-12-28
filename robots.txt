@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+Disallow: /vk/
+Sitemap: https://obraz.moyto.ru/sitemap.xml

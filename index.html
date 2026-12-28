@@ -93,6 +93,7 @@ a.buy{display:block;text-align:center;background:var(--acc);color:#fff;text-deco
 .dot.on{outline:2px solid var(--acc);outline-offset:2px;background:var(--c);border-color:var(--line)}
 #more{display:block;margin:12px auto 0}
 footer{color:var(--mute);font-size:12px;margin-top:24px}
+footer a{color:inherit}
 .bar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--bar);border-top:1px solid var(--line);padding:8px 12px calc(8px + env(safe-area-inset-bottom));display:flex;gap:10px;align-items:center;justify-content:center}
 .bar>div{flex:1;min-width:0;max-width:260px}
 .sum{font-size:18px;font-weight:700}
@@ -145,7 +146,7 @@ footer{color:var(--mute);font-size:12px;margin-top:24px}
 <body>
 <main>
 <div class="side">
-<div class="head"><h1>Собери образ <small class="ver">v5.3</small></h1><button id="theme" type="button"></button></div>
+<div class="head"><h1>Собери образ <small class="ver">v5.4</small></h1><button id="theme" type="button"></button></div>
 <p class="lead">Примеряйте вещи друг к другу и покупайте те, что подошли.</p>
 <div class="tabs" id="money"></div>
 <div class="tabs" id="occ" role="group" aria-label="Повод"></div>
@@ -170,7 +171,7 @@ footer{color:var(--mute);font-size:12px;margin-top:24px}
 <p class="hint" id="none" hidden>Ничего не нашлось. Попробуйте проще: «юбка», «бежевый».</p>
 <button id="more" hidden>Показать ещё</button>
 </div>
-<footer>Реклама. Ссылки партнёрские: за покупку мы получаем вознаграждение, цена для вас не меняется. Цены и наличие — на <span id="date"></span>. Это не официальный сайт Lamoda: покупка и доставка — на lamoda.ru.</footer>
+<footer>Реклама. Ссылки партнёрские: за покупку мы получаем вознаграждение, цена для вас не меняется. Цены и наличие — на <span id="date"></span>. Это не официальный сайт Lamoda: покупка и доставка — на lamoda.ru. <a href="s-chem-nosit/">С чем носить: готовые образы</a></footer>
 </main>
 <div class="bar" id="bar"><div><div class="sum" id="total"></div><div class="note" id="note"></div></div><button class="cta" id="buyall">Купить образ</button></div>
 <div class="sheet" id="sheet" hidden>
