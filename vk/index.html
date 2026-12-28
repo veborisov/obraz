@@ -75,6 +75,7 @@ button[aria-pressed=true]{color:var(--acctext);border-color:var(--acc);font-weig
 #occ button{flex:1 1 auto;font-size:12px;padding:7px 1px}
 @media(min-width:400px){#occ button{font-size:14px}}
 .lbl>span:last-child{flex:none;white-space:nowrap;margin-left:8px}
+.forget{display:block;margin:-2px 0 8px;padding:6px 0;min-height:32px;border:0;background:none;color:var(--mute);font:inherit;font-size:13px;text-decoration:underline;cursor:pointer}.forget[hidden]{display:none}
 .why{margin:8px 0 0;font-size:13px;color:var(--mute);text-align:center}.why:empty{display:none}
 .tile .pin{position:absolute;left:4px;top:4px;width:28px;height:28px;opacity:.9;padding:0;border:0;border-radius:50%;background:#fffffff0;color:#23201d;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px #0003}
 .tile .pin[aria-pressed=true],#spin[aria-pressed=true]{background:var(--acc);color:#fff;opacity:1}
@@ -140,10 +141,11 @@ footer a{color:inherit}
 <body>
 <main>
 <div class="side">
-<div class="head"><h1>Собери образ <small class="ver">v5.6</small></h1><button id="theme" type="button"></button></div>
+<div class="head"><h1>Собери образ <small class="ver">v5.7</small></h1><button id="theme" type="button"></button></div>
 <p class="lead">Примеряйте вещи друг к другу: цвет, длина и слои подбираются сами.</p>
 <div class="tabs" id="money"></div>
 <div class="tabs" id="occ" role="group" aria-label="Повод"></div>
+<button id="forget" class="forget" type="button" hidden>Сбросить повод и бюджет</button>
 <section id="lookbox">
   <div class="board" id="look"></div>
   <p class="hint" id="hint">Проведите по вещи ← → — примерится другая. Нажмите — цена и замены.</p>
@@ -473,8 +475,11 @@ function why(){
   if(mode&&it.every(i=>i.o&mode))t+='; всё подходит '+MODE_NAME[mode];
   return'Почему сочетается: '+t+'.';
 }
+/* повод и бюджет запоминаются в этом браузере (никуда не отправляются); «Сбросить повод и бюджет» стирает */
+function pref(){try{if(mode||budget)localStorage.pref=JSON.stringify({m:mode,b:budget});else localStorage.removeItem('pref')}catch(e){}}
+function forget(){mode=0;budget=0;CHEAP.clear();varKey='';shift={};fixed={};pins.clear();pref();closeSheet();showLook();render();toast('Повод и бюджет сброшены')}
 function setMode(v){
-  mode=v;CHEAP.clear();varKey='';shift={};fixed={};pins.clear();closeSheet();
+  mode=v;pref();CHEAP.clear();varKey='';shift={};fixed={};pins.clear();closeSheet();
   if(mode&&!(anchor.o&mode)){const mine=own;random();if(mine)toast('Прежняя вещь не для этого повода — показали другой образ')}
   else if(mode&&!own)random();else{showLook();render()}
 }
@@ -595,7 +600,7 @@ function random(cap){
   shift={};fixed={};closeSheet();showLook();render();
 }
 function setBudget(v){
-  budget=v;shift={};fixed={};closeSheet();showLook();
+  budget=v;pref();shift={};fixed={};closeSheet();showLook();
   if(budget&&!own&&total(current)>budget)random();else render();
 }
 /* поиск: все слова запроса, без окончаний, по названию, цвету и разделу */
@@ -611,6 +616,7 @@ function search(text){
 const MONEY=[[0,'Любой'],[10000,'до 10 000 ₽'],[15000,'до 15 000 ₽'],[25000,'до 25 000 ₽']];
 function render(){
   $('occ').replaceChildren(...MODES.map(([v,t])=>{const b=btn(v===mode?'on':'',t,()=>setMode(v));if(v===mode)b.setAttribute('aria-current','true');return b}));
+  $('forget').hidden=!(mode||budget);
   $('money').replaceChildren(...MONEY.map(([v,t])=>btn(v===budget?'on':'',t,()=>setBudget(v))));
   $('tabs').replaceChildren(...Object.keys(NAMES).map(k=>{const b=btn(k===tab?'on':'',NAMES[k],()=>{tab=k;color='';limit=18;render()});b.append(el('span','cnt',ITEMS.filter(i=>i.k===k&&(!mode||i.o&mode)).length));return b}));
   const inTab=ITEMS.filter(i=>i.k===tab&&(!mode||i.o&mode)),have=Object.keys(HEX).filter(c=>inTab.some(i=>i.c===c));
@@ -675,7 +681,13 @@ if(VK){
   /* Одноклассники запрещают ссылки наружу, а «Поделиться» ведёт во ВКонтакте */
   if(new URLSearchParams(location.search).get('vk_client')==='ok')$('share').hidden=true;
 }
-{const r=fromHash();if(!r){random(15000);if(r===null)toast('Вещей из этой ссылки уже нет в продаже — вот другой образ')}}
+$('forget').onclick=forget;
+/* по ссылке на образ запомненное не применяем: образ открывается таким, каким его отправили */
+{const r=fromHash();if(!r){
+  try{const p=JSON.parse(localStorage.pref||'{}');if(MODES.some(x=>x[0]===p.m))mode=p.m;if(MONEY.some(x=>x[0]===p.b))budget=p.b}catch(e){}
+  const was=[MODE_NAME[mode],budget&&MONEY.find(x=>x[0]===budget)[1]].filter(Boolean).join(', ');
+  random(mode||budget?0:15000);
+  if(r===null)toast('Вещей из этой ссылки уже нет в продаже — вот другой образ');else if(was)toast('Как в прошлый раз: '+was)}}
 </script>
 </body>
 </html>
